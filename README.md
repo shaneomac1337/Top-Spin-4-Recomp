@@ -272,3 +272,10 @@ This repository contains no game code or data. The build generates the code from
 you own. Don't share the `gamedata` or `updatedata` folders, a disc image or the update.
 The screenshots in [`docs/images`](docs/images) are of the port running
 ([ADR-0012](docs/adr/0012-readme-screenshots.md)).
+
+The port's own code is licensed under the [GNU General Public License v3.0](LICENSE). You may share
+builds and changes, but only together with their full source under the same license. The license
+covers the code in this repository, not Top Spin 4: the code the build generates from your disc,
+the game data and the update belong to 2K, and nothing here lets you share them. Third-party parts
+keep their own licenses: ReXGlue and Xenia (BSD), XenosRecomp (MIT) and the Launcher's fonts
+(SIL Open Font License).

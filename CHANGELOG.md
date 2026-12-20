@@ -2,6 +2,12 @@
 
 All notable changes to this project are recorded here, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Added
+
+- The project is now licensed under the GPL-3.0. Builds and changes may be shared only with their full source under the same license. The game's code and data are not covered and may not be shared.
+
 ## [1.0.1] - 2026-11-07
 
 ### Fixed
