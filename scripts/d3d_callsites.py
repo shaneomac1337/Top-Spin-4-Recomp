@@ -28,6 +28,7 @@ SET_RE = re.compile(r"^\s*//\s*(\w+)\.?\s+(r\d+|f\d+),\s*(.*)$")
 # Arguments a Module's callers legitimately always pass as the same literal.
 CONSTANT_OK = {
     ("Resolve", "r8"): "the mip level: 0 in Loader, varied only by Swing's mip chains",
+    ("ProceduralDraw", "r4"): "the primitive: every particle callback draws quads (13)",
 }
 CALL_RE = re.compile(r"\bsub_([0-9A-F]{8})\(ctx, base\);")
 FUNC_RE = re.compile(r"^(?:DEFINE_REX_FUNC|PPC_FUNC_IMPL)\(sub_([0-9A-F]{8})\)")
