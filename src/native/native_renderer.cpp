@@ -2560,8 +2560,12 @@ void OnReadTexture(const uint8_t* base, uint32_t texture) {
   }
   const textures::FetchConstant fetch =
       textures::LoadFetchConstant(base + texture + kTextureFetchConstant);
-  const textures::ResolveTarget target =
-      textures::FindResolveTarget(fetch.dwords[1] & 0xFFFFF000);
+  const uint32_t address = fetch.dwords[1] & 0xFFFFF000;
+  const auto run = g.resolve_runs.find(address);
+  if (run == g.resolve_runs.end() || run->second.last_frame == 0) {
+    return;  // never resolved, or written by the CPU since
+  }
+  const textures::ResolveTarget target = textures::FindResolveTarget(address);
   // The address can hold an older resolve of another size.
   const uint32_t width = (fetch.dwords[2] & 0x1FFF) + 1;
   const uint32_t height = ((fetch.dwords[2] >> 13) & 0x1FFF) + 1;
@@ -2587,6 +2591,15 @@ void OnReadTexture(const uint8_t* base, uint32_t texture) {
   ReopenFrame();
   REXLOG_INFO("native renderer: texture {:08X} read back for the game's CPU at frame {} ({}x{})",
               texture, g.frame, target.width, target.height);
+}
+
+void OnTextureWritten(const uint8_t* base, uint32_t texture) {
+  if (!g.device || !texture) {
+    return;
+  }
+  const textures::FetchConstant fetch =
+      textures::LoadFetchConstant(base + texture + kTextureFetchConstant);
+  g.resolve_runs.erase(fetch.dwords[1] & 0xFFFFF000);
 }
 
 void OnResolve(const uint8_t* base, uint32_t device, uint32_t flags, uint32_t destination,

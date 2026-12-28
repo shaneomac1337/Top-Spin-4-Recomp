@@ -61,6 +61,9 @@ struct Sink {
   // The game's CPU is about to read a texture the GPU rendered (thumbnail_readback_hook.cpp):
   // its texture object. Called before the read.
   void (*read_texture)(Module, const uint8_t* base, uint32_t texture);
+  // The game's CPU has written this texture object, so an older resolve into its memory no
+  // longer holds its pixels. Called after the write.
+  void (*texture_written)(Module, const uint8_t* base, uint32_t texture);
   // D3DDevice_SetStreamSource: the stride, which the device does not keep.
   void (*set_stream_source)(Module, uint32_t stream, uint32_t stride);
   // D3DDevice_DrawIndexedVertices: indices from the device's index buffer.

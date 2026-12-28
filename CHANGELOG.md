@@ -10,7 +10,7 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ### Fixed
 
-- Created players had an empty portrait in Career and on the player select screens. Players saved before this fix keep the empty one until they are saved again in the player creator.
+- Created players had an empty portrait in Career and on the player select screens. Players saved before this fix keep the empty one; whether saving them again in the player creator restores it is not tested.
 - Building from source failed when Visual Studio's newest compiler toolset needs a newer Clang than the pinned one: the build scripts now use the newest toolset that works with it.
 - The first build of the shader converter left out `fmt.dll`, so the Launcher in a fresh source build could not prepare shaders.
 

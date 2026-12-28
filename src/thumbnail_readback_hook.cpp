@@ -18,6 +18,7 @@ namespace {
 
 constexpr uint32_t kRenderer = 0x88d45ad4;       // pointer to the renderer
 constexpr uint32_t kThumbnailHash = 0x03e14ba0;  // CRC-32 of "PlayerCreatorThumbnail" (88608618)
+constexpr uint32_t kFetchAddress = 32;  // in a texture object: its fetch constant's address word
 
 uint32_t Load32(const uint8_t* base, uint32_t address) {
   uint32_t value;
@@ -43,10 +44,16 @@ uint32_t FindThumbnail(const uint8_t* base) {
 }  // namespace
 
 REX_HOOK_RAW(sub_88733968) {
-  if (const auto read_texture = topspin4::d3d::GetSink().read_texture) {
-    if (const uint32_t texture = FindThumbnail(base)) {
-      read_texture(topspin4::d3d::Module::kSwing, base, texture);
-    }
-  }
+  const topspin4::d3d::Sink& sink = topspin4::d3d::GetSink();
+  constexpr auto kSwing = topspin4::d3d::Module::kSwing;
+  const uint32_t rendered = FindThumbnail(base);
+  const uint32_t rendered_pixels = rendered ? Load32(base, rendered + kFetchAddress) : 0;
+  if (rendered && sink.read_texture) sink.read_texture(kSwing, base, rendered);
   __imp__sub_88733968(ctx, base);
+  // The handler returns early when no capture is running and leaves the texture in place.
+  const uint32_t converted = FindThumbnail(base);
+  if (converted && sink.texture_written &&
+      (converted != rendered || Load32(base, converted + kFetchAddress) != rendered_pixels)) {
+    sink.texture_written(kSwing, base, converted);
+  }
 }
