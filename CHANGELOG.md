@@ -4,6 +4,8 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-28
+
 ### Added
 
 - The project is now licensed under the GPL-3.0. Builds and changes may be shared only with their full source under the same license. The game's code and data are not covered and may not be shared.
