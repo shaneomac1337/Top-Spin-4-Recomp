@@ -24,8 +24,8 @@ if (!(Test-Path "$source/XenosRecomp/main.cpp")) {
 $llvm = "$projectRoot/.tools/llvm-21.1.8/bin"
 $cmakeRoot = "$VisualStudioRoot/Common7/IDE/CommonExtensions/Microsoft/CMake"
 $cmake = "$cmakeRoot/CMake/bin/cmake.exe"
-$msvc = Get-ChildItem "$VisualStudioRoot/VC/Tools/MSVC" -Directory |
-    Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+. "$PSScriptRoot/Select-Msvc.ps1"
+$msvc = Select-Msvc $VisualStudioRoot $llvm
 $windowsVersion = Get-ChildItem "$WindowsSdkRoot/Include" -Directory |
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 $sdkInclude = "$WindowsSdkRoot/Include/$($windowsVersion.Name)"
