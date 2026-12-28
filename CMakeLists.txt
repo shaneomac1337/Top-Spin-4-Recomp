@@ -28,6 +28,7 @@ set(TOPSPIN4_SOURCES
     src/native/pipeline_store.cpp
     src/native/prebuild_plan.cpp
     src/native/prepare_output.cpp
+    src/native/session_health.cpp
     src/native/shader_library.cpp
     src/native/shader_pack.cpp
     src/native/shader_topup.cpp

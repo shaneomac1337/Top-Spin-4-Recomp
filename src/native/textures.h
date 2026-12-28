@@ -85,6 +85,14 @@ struct UploadStats {
 };
 void TakeUploadStats(UploadStats& stats);
 
+// Entries held, for the session health line.
+struct CacheSizes {
+  size_t textures = 0;
+  size_t resolve_targets = 0;
+  size_t samplers = 0;
+};
+CacheSizes Sizes();
+
 // At each frame's start, before any Bind: takes this frame's texture filtering, texture sharpness
 // bias and bias limit from the plan. A change reaches the samplers draws look up from this frame
 // on; the old ones stay for frames still in flight.

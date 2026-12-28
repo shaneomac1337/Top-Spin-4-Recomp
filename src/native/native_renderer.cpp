@@ -53,6 +53,7 @@
 #include "native/frame_dumps.h"
 #include "native/rect_list.h"
 #include "native/renderer_fallback.h"
+#include "native/session_health.h"
 #include "crash_report.h"
 #include "module_shaders.h"
 #include "native/gpu_failure.h"
@@ -3374,6 +3375,13 @@ void OnDrawIndexed(const uint8_t* base, uint32_t device, uint32_t primitive,
 
 namespace {
 
+session_health::Sizes HealthSizes() {
+  const geometry::CacheSizes geometry = geometry::Sizes();
+  const textures::CacheSizes texture = textures::Sizes();
+  return {geometry.vertices, geometry.indices,        geometry.generation,
+          texture.textures,  texture.resolve_targets, texture.samplers};
+}
+
 // Logs frames that took much longer than a 60 Hz frame, with what the
 // renderer did in them, so stutter can be pinned on its cause.
 void LogHitch() {
@@ -3415,6 +3423,7 @@ void LogHitch() {
                 g.hitch.readback_deliver_ns / 1e6);
   }
   GpuTimerFrameSubmitted(uint32_t(g.frame % kFramesInFlight), g.hitch.renderer_ns / 1e6);
+  session_health::Frame(ms, g.hitch.renderer_ns, g.hitch.fence_wait_ns, HealthSizes);
   g.hitch.readbacks_queued = 0;
   g.hitch.readback_queue_ns = 0;
   g.hitch.readbacks_delivered = 0;

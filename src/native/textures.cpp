@@ -1057,6 +1057,8 @@ void TakeUploadStats(UploadStats& stats) {
   g.upload_count = g.upload_bytes = g.upload_ns = g.wait_ns = 0;
 }
 
+CacheSizes Sizes() { return {g.textures.size(), g.resolve_targets.size(), g.samplers.size()}; }
+
 void Shutdown() {
   for (std::jthread& worker : g.workers) {
     worker.request_stop();

@@ -37,6 +37,14 @@ bool IndexBuffer(uint32_t physical_address, uint32_t count, bool index32, bool q
 // Bytes converted into the arena since the last call.
 uint64_t TakeUploadBytes();
 
+// Entries held and the arena's generation, for the session health line.
+struct CacheSizes {
+  size_t vertices = 0;
+  size_t indices = 0;
+  uint32_t generation = 0;
+};
+CacheSizes Sizes();
+
 // Makes this frame's arena copies visible to vertex input; recorded at the
 // end of the upload command buffer.
 void EndFrame(VkCommandBuffer upload_cb);
