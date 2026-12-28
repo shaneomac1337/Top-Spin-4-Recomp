@@ -46,8 +46,10 @@ $exe = "$build/XenosRecomp/XenosRecomp.exe"
 if ((Test-Path -LiteralPath $exe) -and (Get-Item -LiteralPath $exe).LastWriteTime -lt (Get-Item -LiteralPath $resource).LastWriteTime) {
     Remove-Item -LiteralPath $exe -Force
 }
+# BUILD_SHARED_LIBS: zstd turns it on in the cache, after fmt was configured, so without it only a
+# second configure builds the fmt.dll that scripts/ConverterFiles.ps1 ships.
 Invoke-Hidden $cmake @('-S', $source, '-B', $build, '-G', 'Ninja', "-DCMAKE_BUILD_TYPE=$Configuration",
-    '-DCMAKE_C_COMPILER=clang', '-DCMAKE_CXX_COMPILER=clang++', '-DCMAKE_CXX_FLAGS=-DSVR2011_RECOMP', '-DXENOS_RECOMP_DXIL=OFF',
+    '-DCMAKE_C_COMPILER=clang', '-DCMAKE_CXX_COMPILER=clang++', '-DCMAKE_CXX_FLAGS=-DSVR2011_RECOMP', '-DXENOS_RECOMP_DXIL=OFF', '-DBUILD_SHARED_LIBS=ON',
     "-DCMAKE_EXE_LINKER_FLAGS=$($resource -replace '\\', '/')") -LogPath "$projectRoot/analysis/configure-xenosrecomp.log"
 Invoke-Hidden $cmake @('--build', $build, '--parallel', "$Jobs") -LogPath "$projectRoot/analysis/build-xenosrecomp.log"
 Write-Output "XenosRecomp built: $build/XenosRecomp/XenosRecomp.exe"
