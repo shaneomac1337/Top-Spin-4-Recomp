@@ -34,6 +34,7 @@ $runtimeFolder = Get-ChildItem -Path "$installation/VC/Redist/MSVC/*/x64/Microso
     Sort-Object { [version]$_.Parent.Parent.Name } | Select-Object -Last 1
 if (!$runtimeFolder) { throw "No Visual C++ redistributable under $installation/VC/Redist/MSVC" }
 $licences = @{
+    'TopSpin4Recomp-LICENSE.txt' = "$projectRoot/LICENSE"
     'ReXGlue-LICENSE.txt'     = "$tools/rexglue-source/LICENSE"
     'XenosRecomp-LICENSE.md'  = "$tools/xenosrecomp/LICENSE.md"
     'fmt-LICENSE.txt'         = "$tools/xenosrecomp/thirdparty/fmt/LICENSE"
