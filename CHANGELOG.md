@@ -7,6 +7,7 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 ### Added
 
 - The project is now licensed under the GPL-3.0. Builds and changes may be shared only with their full source under the same license. The game's code and data are not covered and may not be shared.
+- The session log gets a `session health` line every 30 seconds: frame rate, CPU time, page protection, cache sizes, memory and handles, so a session that slows down over time shows what grew.
 
 ## [1.0.1] - 2026-11-07
 
