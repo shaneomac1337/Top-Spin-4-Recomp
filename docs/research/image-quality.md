@@ -105,7 +105,7 @@ The Deck numbers are **[unverified]**: no Deck measurement exists yet (ticket 30
 | The 256x64 radar-gun display is rendered and resolved one mip level at a time | native-renderer.md "Same-frame differences" |
 | The game uses Xenos alpha to mask (Academy trees) and per-fetch LOD bias (-1, -2 on foliage) | native-renderer.md "Other modes"; `patches/xenosrecomp/0006-alpha-to-mask.patch` |
 | Drops to 30 fps in its cutaways; 60 in rallies and menus | oracle-baseline.md "Frame rate" |
-| No CPU reader of resolved images found; readback off by default | `ts4_native_resolve_readback` (`native_renderer.cpp:149-152`) |
+| One CPU reader of resolved images found: created players' portraits, read back on their own (`src/thumbnail_readback_hook.cpp`); the general readback is off by default | `ts4_native_resolve_readback` (`native_renderer.cpp`) |
 
 Consequences **[inferred]**:
 

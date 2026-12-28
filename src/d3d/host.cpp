@@ -172,6 +172,14 @@ void Resolve(Module, const uint8_t* base, uint32_t device, uint32_t flags, uint3
   native::OnResolve(base, device, flags, destination, level);
 }
 
+void ReadTexture(Module, const uint8_t* base, uint32_t texture) {
+  native::OnReadTexture(base, texture);
+}
+
+void TextureWritten(Module, const uint8_t* base, uint32_t texture) {
+  native::OnTextureWritten(base, texture);
+}
+
 void SetStreamSource(Module, uint32_t stream, uint32_t stride) {
   native::OnSetStreamSource(stream, stride);
 }
@@ -219,6 +227,8 @@ void InstallHost(const std::filesystem::path& cache_root) {
   sink.set_render_target = &SetRenderTarget;
   sink.clear = &Clear;
   sink.resolve = &Resolve;
+  sink.read_texture = &ReadTexture;
+  sink.texture_written = &TextureWritten;
   sink.set_stream_source = &SetStreamSource;
   sink.draw_indexed = &DrawIndexed;
   sink.constants_from_buffer = &ConstantsFromBuffer;

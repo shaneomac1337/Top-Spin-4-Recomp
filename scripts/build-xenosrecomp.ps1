@@ -24,8 +24,8 @@ if (!(Test-Path "$source/XenosRecomp/main.cpp")) {
 $llvm = "$projectRoot/.tools/llvm-21.1.8/bin"
 $cmakeRoot = "$VisualStudioRoot/Common7/IDE/CommonExtensions/Microsoft/CMake"
 $cmake = "$cmakeRoot/CMake/bin/cmake.exe"
-$msvc = Get-ChildItem "$VisualStudioRoot/VC/Tools/MSVC" -Directory |
-    Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+. "$PSScriptRoot/Select-Msvc.ps1"
+$msvc = Select-Msvc $VisualStudioRoot $llvm
 $windowsVersion = Get-ChildItem "$WindowsSdkRoot/Include" -Directory |
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 $sdkInclude = "$WindowsSdkRoot/Include/$($windowsVersion.Name)"
@@ -46,8 +46,10 @@ $exe = "$build/XenosRecomp/XenosRecomp.exe"
 if ((Test-Path -LiteralPath $exe) -and (Get-Item -LiteralPath $exe).LastWriteTime -lt (Get-Item -LiteralPath $resource).LastWriteTime) {
     Remove-Item -LiteralPath $exe -Force
 }
+# BUILD_SHARED_LIBS: zstd turns it on in the cache, after fmt was configured, so without it only a
+# second configure builds the fmt.dll that scripts/ConverterFiles.ps1 ships.
 Invoke-Hidden $cmake @('-S', $source, '-B', $build, '-G', 'Ninja', "-DCMAKE_BUILD_TYPE=$Configuration",
-    '-DCMAKE_C_COMPILER=clang', '-DCMAKE_CXX_COMPILER=clang++', '-DCMAKE_CXX_FLAGS=-DSVR2011_RECOMP', '-DXENOS_RECOMP_DXIL=OFF',
+    '-DCMAKE_C_COMPILER=clang', '-DCMAKE_CXX_COMPILER=clang++', '-DCMAKE_CXX_FLAGS=-DSVR2011_RECOMP', '-DXENOS_RECOMP_DXIL=OFF', '-DBUILD_SHARED_LIBS=ON',
     "-DCMAKE_EXE_LINKER_FLAGS=$($resource -replace '\\', '/')") -LogPath "$projectRoot/analysis/configure-xenosrecomp.log"
 Invoke-Hidden $cmake @('--build', $build, '--parallel', "$Jobs") -LogPath "$projectRoot/analysis/build-xenosrecomp.log"
 Write-Output "XenosRecomp built: $build/XenosRecomp/XenosRecomp.exe"
