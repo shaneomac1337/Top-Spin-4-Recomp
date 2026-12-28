@@ -34,6 +34,14 @@ bool IsDirty(uint32_t physical_address, uint32_t length, uint32_t token);
 // protection; this marks their pages written.
 void MarkWritten(uint32_t physical_address, uint32_t length);
 
+// Traffic since the last call, for the session health line.
+struct Stats {
+  uint64_t watches = 0;   // Watch calls
+  uint64_t watch_ns = 0;  // the time they took, over all threads
+  uint64_t writes = 0;    // guest writes (or frees) that hit a watched page
+};
+Stats TakeStats();
+
 // The pure page stamps behind these, for tests: the epoch of each 4 KB
 // page's last write (0 = none seen).
 class PageStamps {

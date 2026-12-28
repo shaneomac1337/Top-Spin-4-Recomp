@@ -148,6 +148,21 @@ and the radar-gun readout. The match is not deterministic from run to run: one C
 was still in the walk-out cutscene at frame 3600, and Classic run against Classic run failed
 every match frame. Native active, no fallback, no draw skips (`analysis/scenes/exhibition-match`).
 
+## Procedural geometry (2026-12-28)
+
+Clay dust, ball marks, footprints and slide marks go through the XDK's procedural geometry (XPS),
+which the draw census above missed: the main menu draws none.
+
+- The main thread submits batches of particles: `0x88751760` calls `0x8829AEE8` once per batch. D3D
+  worker threads then run the game's callback, which reserves ring space (`0x8829A768`), writes the
+  vertices, builds the `DRAW_INDX_2` itself (`0x8829A8A0`) and submits it (`0x8829ABD0`).
+- Native runs the callback at the submit, with those three functions redirected to scratch memory,
+  and draws the result with the device's state at that point (`DrawProcedural` in `src/d3d/hooks.h`).
+- Six callbacks draw quad lists. A seventh, `0x8871B198`, builds its draw with `0x8829AA18`, which
+  isn't captured, so Native still drops it. What it draws isn't known.
+- The game never fades the marks: each kind has a fixed pool, 100 for the ball marks, and the newest
+  replaces the oldest.
+
 ## Same-frame differences (2026-10-25)
 
 Dual runs (`--dual 1`) and RenderDoc captures taken with `--ts4_native_dual_compare` hold both

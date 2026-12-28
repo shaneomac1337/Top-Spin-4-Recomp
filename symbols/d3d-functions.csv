@@ -32,6 +32,11 @@ Loader_DLL.xex,830c19d0,RegisterPixelShader,renderer,WWE 82DAC148 unique; object
 Swing_DLL.xex,88290908,RegisterPixelShader,renderer,WWE 82DAC148 unique; Loader unique
 Loader_DLL.xex,830d3d70,MirrorCommit,renderer,WWE 82DC1B50 unique
 Swing_DLL.xex,8829ce78,MirrorCommit,renderer,WWE 82DC1B50 unique; Loader unique
+Swing_DLL.xex,88751760,ProceduralBatches,renderer,game code; submits a scene object's XPS batches (clay dust; ball and slide marks) through 8829AEE8
+Swing_DLL.xex,8829aee8,ProceduralSubmit,renderer,commits the register mirror and copies the batch into the XPS command buffer; only caller 88751760
+Swing_DLL.xex,8829a768,ProceduralAllocate,renderer,XPS worker: reserves packet and vertex space in the worker's ring; called by the seven vertex callbacks
+Swing_DLL.xex,8829a8a0,ProceduralDraw,renderer,XPS worker: builds DRAW_INDX_2 for the vertices Allocate returned
+Swing_DLL.xex,8829abd0,ProceduralCommit,renderer,XPS worker: submits the packet with IndirectBuffer and takes the next instance
 Loader_DLL.xex,830b3700,SetIndices,census,WWE 82DB4D80 unique
 Swing_DLL.xex,8828e1a0,SetIndices,census,WWE 82DB4D80 unique; Loader unique
 Loader_DLL.xex,830b4d28,ClearRect,census,WWE 82DBC4B0 unique; builds DRAW_INDX_2
@@ -49,7 +54,6 @@ Loader_DLL.xex,830afa08,Draw_830AFA08,census,builds DRAW_INDX_2; WWE 82DB6270 ne
 Swing_DLL.xex,88288a48,Draw_88288A48,census,builds DRAW_INDX_2; WWE 82DB6270 near:99
 Loader_DLL.xex,830bc9a8,Draw_830BC9A8,census,builds DRAW_INDX_2
 Loader_DLL.xex,830bef40,Draw_830BEF40,census,builds DRAW_INDX_2
-Swing_DLL.xex,8829a8a0,Draw_8829A8A0,census,builds DRAW_INDX_2
 Loader_DLL.xex,830c0e90,Draw_830C0E90,census,builds DRAW_INDX_2
 Loader_DLL.xex,830c0ec8,Draw_830C0EC8,census,builds DRAW_INDX_2; WWE 82DADA00 near:62
 Swing_DLL.xex,8828ff28,Draw_8828FF28,census,builds DRAW_INDX_2

@@ -1,7 +1,7 @@
 # Top Spin 4 Recomp. SDK boilerplate lives in cmake/rexglue.cmake.
 
 cmake_minimum_required(VERSION 3.25)
-project(topspin4 VERSION 1.0.1 LANGUAGES C CXX)
+project(topspin4 VERSION 1.0.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,7 @@ set(TOPSPIN4_SOURCES
     src/native/pipeline_store.cpp
     src/native/prebuild_plan.cpp
     src/native/prepare_output.cpp
+    src/native/session_health.cpp
     src/native/shader_library.cpp
     src/native/shader_pack.cpp
     src/native/shader_topup.cpp

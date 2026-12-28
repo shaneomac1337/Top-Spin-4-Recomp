@@ -227,6 +227,8 @@ bool IndexBuffer(uint32_t physical_address, uint32_t count, bool index32, bool q
   return out.count != 0;
 }
 
+CacheSizes Sizes() { return {g.vertices.size(), g.indices.size(), g.generation}; }
+
 uint64_t TakeUploadBytes() { return std::exchange(g.uploaded_bytes, 0); }
 
 void EndFrame(VkCommandBuffer upload_cb) {

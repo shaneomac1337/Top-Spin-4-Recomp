@@ -13,7 +13,11 @@ before starting.
   log, launch method (Quiver) and whether Classic shows it.
 - **Steam Deck frame drops.** The same session (about 13 minutes, Native) averaged about 56 fps, with
   7% of frames logged as hitches at a median of 33 ms and 1,058 in its last minute. The last hitch
-  compiled no pipelines and spent about 3 ms in the renderer. The cause isn't known.
+  compiled no pipelines and spent about 3 ms in the renderer. The cause isn't known, and that log is
+  gone. A 15 minute Windows match holds 60 fps with no growth (2026-12-28). Next: a Deck or Linux
+  session on a build with the `session health` line (`src/native/session_health.cpp`), its first
+  minutes compared with its last. A CPU probe that rises means the clock dropped; page protect or
+  caught writes, Wine's page protection; handles or memory, a leak.
 - **Issue #2, two-GPU laptops.** Asked the reporter for the crash zip and a `REX_VULKAN_DEVICE=1`
   run. Patch 0047 prefers the discrete GPU, unconfirmed on a real hybrid laptop.
 - **Issue #5, 11th-gen Intel.** The 1.0.0 crash zip ran on the Intel (`0x9A68`, driver 101.2079), not

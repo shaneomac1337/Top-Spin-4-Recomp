@@ -4,12 +4,16 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-28
+
 ### Added
 
 - The project is now licensed under the GPL-3.0. Builds and changes may be shared only with their full source under the same license. The game's code and data are not covered and may not be shared.
+- The session log gets a `session health` line every 30 seconds: frame rate, CPU time, page protection, cache sizes, memory and handles, so a session that slows down over time shows what grew.
 
 ### Fixed
 
+- Clay courts had no dust, ball marks, footprints or slide marks. They show again when the ball bounces and when players run and slide.
 - Created players had an empty portrait in Career and on the player select screens. Players saved before this fix keep the empty one; whether saving them again in the player creator restores it is not tested.
 - Building from source failed when Visual Studio's newest compiler toolset needs a newer Clang than the pinned one: the build scripts now use the newest toolset that works with it.
 - The first build of the shader converter left out `fmt.dll`, so the Launcher in a fresh source build could not prepare shaders.

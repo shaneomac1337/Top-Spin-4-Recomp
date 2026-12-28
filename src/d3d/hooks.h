@@ -9,7 +9,10 @@
 
 #pragma once
 
+#include <cstring>
+
 #include <rex/hook.h>
+#include <rex/ppc/stack.h>
 
 #include "d3d/sink.h"
 
@@ -47,6 +50,61 @@ inline void FinishPendingVertices(Module module, const uint8_t* base) {
                             pending.stride, pending.vertices, pending.indices,
                             pending.index_count, pending.index32, pending.base_vertex);
   }
+}
+
+inline void StoreBE32(uint8_t* p, uint32_t value) {
+  p[0] = uint8_t(value >> 24);
+  p[1] = uint8_t(value >> 16);
+  p[2] = uint8_t(value >> 8);
+  p[3] = uint8_t(value);
+}
+
+// Procedural geometry (the XDK's XPS): the clay dust, the ball marks and the slide marks. The
+// game submits a batch of particles with the draw state set. Later a D3D worker thread runs the
+// game's callback, which writes the batch's vertices and builds the draw packet itself, so no
+// other hook sees the draw. Native runs the callback at the submit instead, with the
+// worker-side D3D functions redirected to scratch memory, and draws what it wrote.
+struct ProceduralCapture {
+  uint32_t scratch = 0;  // guest address, 128-byte aligned; 0 when not capturing
+  uint32_t vertices = 0;
+  uint32_t bytes = 0;
+  uint32_t primitive = 0;
+  uint32_t count = 0;
+};
+inline thread_local ProceduralCapture g_procedural;
+inline thread_local uint32_t g_procedural_callback = 0;
+// A batch's data is under 4 KB. Its vertices take at most 2.7 times that (48 bytes become 128).
+inline constexpr uint32_t kProceduralScratch = 0x4000;
+
+inline void DrawProcedural(Module module, PPCContext& caller, uint8_t* base,
+                           uint32_t device, uint32_t data) {
+  if (!g_procedural_callback || !GetSink().draw_vertices) return;
+  rex::CallFrame f(caller);
+  // The scratch memory and the callback's worker context sit on the guest stack.
+  constexpr uint32_t kFrame = kProceduralScratch + 0x200;
+  constexpr uint32_t kCallbackStack = 0x1000;
+  const uint32_t limit = LoadBE32(base + f.ctx.r13.u32 + 0x74);
+  if (f.ctx.r1.u32 < limit + kFrame + kCallbackStack) return;
+  f.ctx.r1.u64 = (f.ctx.r1.u32 - kFrame) & ~127u;
+  const uint32_t worker = f.ctx.r1.u32 + 0x80;
+  const uint32_t shared = worker + 0x40;
+  std::memset(base + f.ctx.r1.u32, 0, 0x100);
+  StoreBE32(base + worker, shared);
+  g_procedural = {};
+  g_procedural.scratch = f.ctx.r1.u32 + 0x100;
+  f.ctx.r3.u64 = worker;
+  f.ctx.r4.u64 = 0;
+  f.ctx.r5.u64 = data;
+  f.ctx.r6.u64 = 0;  // instance index
+  {
+    PPCContext& ctx = f.ctx;
+    REX_CALL_INDIRECT_FUNC(g_procedural_callback);
+  }
+  const ProceduralCapture drawn = g_procedural;
+  g_procedural = {};
+  if (!drawn.count) return;
+  GetSink().draw_vertices(module, base, device, drawn.primitive, drawn.count,
+                          drawn.bytes / drawn.count, drawn.vertices, 0, 0, false, 0);
 }
 
 }  // namespace topspin4::d3d::hooks
@@ -242,6 +300,71 @@ inline void FinishPendingVertices(Module module, const uint8_t* base) {
   TS4_D3D_BEGIN(name, address)                                \
   ::topspin4::d3d::hooks::FinishPendingVertices(module, base); \
   TS4_D3D_CALL(address);                                      \
+  TS4_D3D_END
+
+// The game function that submits a scene object's particle batches: r3 +808 is the object, its
+// +116 the batch description, with the callback at +12.
+#define TS4_D3D_HOOK_ProceduralBatches(name, address)                                     \
+  TS4_D3D_BEGIN(name, address)                                                            \
+  using ::topspin4::d3d::hooks::LoadBE32;                                                 \
+  const uint32_t object = LoadBE32(base + ctx.r3.u32 + 808);                              \
+  const uint32_t batches = object ? LoadBE32(base + object + 116) : 0;                    \
+  ::topspin4::d3d::hooks::g_procedural_callback = batches ? LoadBE32(base + batches + 12) : 0; \
+  TS4_D3D_CALL(address);                                                                  \
+  ::topspin4::d3d::hooks::g_procedural_callback = 0;                                      \
+  TS4_D3D_END
+
+// The XPS submit: r5 = the batch's data. It commits the draw state before returning.
+#define TS4_D3D_HOOK_ProceduralSubmit(name, address)                          \
+  TS4_D3D_BEGIN(name, address)                                                \
+  const uint32_t device = ctx.r3.u32;                                         \
+  const uint32_t data = ctx.r5.u32;                                           \
+  TS4_D3D_CALL(address);                                                      \
+  ::topspin4::d3d::hooks::DrawProcedural(module, ctx, base, device, data);    \
+  TS4_D3D_END
+
+// The callback's three D3D calls. While Native captures, they don't touch the worker's ring.
+// Allocate: r3 = worker context (+16 packet cursor, +20 its start), r4 = vertex bytes, r5 =
+// packet bytes; returns the vertices, which follow the packet.
+#define TS4_D3D_HOOK_ProceduralAllocate(name, address)                          \
+  TS4_D3D_BEGIN(name, address)                                                  \
+  auto& capture = ::topspin4::d3d::hooks::g_procedural;                         \
+  if (capture.scratch) {                                                        \
+    const uint32_t packet = (ctx.r5.u32 + 127) & ~127u;                         \
+    /* Despite its name, REX_FATAL_IF aborts when the condition is false. */    \
+    REX_FATAL_IF(uint64_t(packet) + ctx.r4.u32 <=                               \
+                     ::topspin4::d3d::hooks::kProceduralScratch,                \
+                 "Procedural geometry batch of {} bytes", ctx.r4.u32);          \
+    ::topspin4::d3d::hooks::StoreBE32(base + ctx.r3.u32 + 16, capture.scratch); \
+    ::topspin4::d3d::hooks::StoreBE32(base + ctx.r3.u32 + 20, capture.scratch); \
+    capture.vertices = capture.scratch + packet;                                \
+    capture.bytes = ctx.r4.u32;                                                 \
+    ctx.r3.u64 = capture.vertices;                                              \
+    return;                                                                     \
+  }                                                                             \
+  TS4_D3D_CALL(address);                                                        \
+  TS4_D3D_END
+
+// Draw: r4 = primitive, r5 = vertex count, r6 = vertices (always what Allocate returned).
+#define TS4_D3D_HOOK_ProceduralDraw(name, address)      \
+  TS4_D3D_BEGIN(name, address)                          \
+  auto& capture = ::topspin4::d3d::hooks::g_procedural; \
+  if (capture.scratch) {                                \
+    capture.primitive = ctx.r4.u32;                     \
+    capture.count = ctx.r5.u32;                         \
+    return;                                             \
+  }                                                     \
+  TS4_D3D_CALL(address);                                \
+  TS4_D3D_END
+
+// Commit: returns 1 when the worker should go on with another instance.
+#define TS4_D3D_HOOK_ProceduralCommit(name, address)    \
+  TS4_D3D_BEGIN(name, address)                          \
+  if (::topspin4::d3d::hooks::g_procedural.scratch) {   \
+    ctx.r3.u64 = 0;                                     \
+    return;                                             \
+  }                                                     \
+  TS4_D3D_CALL(address);                                \
   TS4_D3D_END
 
 // Create*Shader: r3 = the caller's container; returns the object.
