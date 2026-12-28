@@ -46,11 +46,12 @@ $artifacts = @(
     @{
         # The launcher's SDK, pinned by launcher/global.json. Microsoft publishes SHA-512 only
         # (https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json).
-        File = 'dotnet-sdk-10.0.401-win-x64.zip'
-        Url = 'https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.401/dotnet-sdk-10.0.401-win-x64.zip'
-        Sha512 = '24b670ad3d923bfcf47df6c3b034152398b42f6dbc388e10d783aee1cfb5e5817d399fc0ae2a12cfa822a55e61d34830ccb15c50ef6efee437ab874bb7c79430'
+        File = 'dotnet-sdk-10.0.405-win-x64.zip'
+        Url = 'https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip'
+        Sha512 = '0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282'
         Destination = '.tools/dotnet-sdk'
-        Executable = '.tools/dotnet-sdk/dotnet.exe'
+        # The version's own folder: a new pin installs beside the SDK already there.
+        Executable = '.tools/dotnet-sdk/sdk/10.0.405/dotnet.dll'
     },
     @{
         # Reference emulator and oracle (docs/research/feasibility.md). Edge cuts several
@@ -110,7 +111,7 @@ foreach ($artifact in $artifacts) {
         throw "Checksum mismatch: $archive. No files were extracted."
     }
     if ($archive.EndsWith('.zip')) {
-        Expand-Archive $archive $artifact.Destination
+        Expand-Archive $archive $artifact.Destination -Force
     } elseif ($archive.EndsWith('.jar')) {
         New-Item -ItemType Directory -Force $artifact.Destination | Out-Null
         Copy-Item $archive $artifact.Executable

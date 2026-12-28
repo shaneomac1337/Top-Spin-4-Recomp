@@ -14,6 +14,10 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 - Building from source failed when Visual Studio's newest compiler toolset needs a newer Clang than the pinned one: the build scripts now use the newest toolset that works with it.
 - The first build of the shader converter left out `fmt.dll`, so the Launcher in a fresh source build could not prepare shaders.
 
+### Security
+
+- The Launcher is built with .NET 10.0.16 (SDK 10.0.405), which has Microsoft's security fixes since 10.0.12. Source checkouts need `scripts/bootstrap.ps1` once more.
+
 ## [1.0.1] - 2026-11-07
 
 ### Fixed
