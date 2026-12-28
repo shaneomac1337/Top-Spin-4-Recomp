@@ -1101,7 +1101,8 @@ ResolveTarget FindResolveTarget(uint32_t base_address) {
     return {};
   }
   Texture& texture = *it->second;
-  return {texture.image, texture.format, texture.width, texture.height, &texture.layout};
+  return {texture.image,   texture.format, texture.width, texture.height,
+          &texture.layout, texture.scale,  texture.levels};
 }
 
 }  // namespace topspin4::native::textures

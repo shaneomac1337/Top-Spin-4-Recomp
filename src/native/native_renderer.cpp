@@ -158,7 +158,8 @@ REXCVAR_DEFINE_STRING(ts4_shader_pack, "", "TopSpin4",
 REXCVAR_DEFINE_BOOL(ts4_native_resolve_readback, false, "TopSpin4",
                     "Native renderer: copy the first resolve of each run of frames back to guest "
                     "memory, so CPU code can read render-to-texture results (off: the copies cost "
-                    "100+ ms per entrance frame and no CPU reader was found)");
+                    "100+ ms per entrance frame; the one CPU reader found, created "
+                    "players' portraits, has its own readback)");
 REXCVAR_DEFINE_BOOL(ts4_native_swap_half2, true, "TopSpin4",
                     "Native renderer: 16-bit texcoords have their halves swapped after the "
                     "32-bit vertex byte swap");
@@ -825,7 +826,7 @@ bool CreateFrameSlot(FrameSlot& slot) {
 
 // Writes resolve copies whose frame the GPU has finished into guest memory,
 // in submission order, so the game's CPU code sees render-to-texture results
-// (created attire bakes read them back). Never waits.
+// (created players' portraits, OnReadTexture). Never waits.
 void DeliverReadbacks() {
   const VulkanDevice::Functions& dfn = *g_vk.dfn;
   const auto start = std::chrono::steady_clock::now();
@@ -885,20 +886,13 @@ void DeliverReadbacks() {
   }
 }
 
-// Copies the first resolve in a run of consecutive frames to a readback
-// buffer (burst readback): one-off render-to-texture results reach guest
-// memory, per-frame targets cost nothing after their first frame.
-void QueueReadback(const textures::FetchConstant& fetch, const textures::ResolveTarget& target,
-                   VkImageLayout& layout) {
-  const uint32_t address = fetch.dwords[1] & 0xFFFFF000;
-  State::ResolveRun& run = g.resolve_runs[address];
-  if (run.last_frame + 1 < g.frame || run.last_frame == 0) {
-    run.run_start = g.frame;
-  }
-  run.last_frame = g.frame;
+// Records a copy of a resolve target to a readback buffer; DeliverReadbacks
+// writes it to guest memory once the frame is done. False when it cannot.
+bool RecordReadback(const textures::FetchConstant& fetch, const textures::ResolveTarget& target,
+                    VkImageLayout& layout) {
   const uint32_t bytes_per_pixel = textures::GuestBytesPerPixel(fetch);
-  if (run.run_start != g.frame || !bytes_per_pixel || !REXCVAR_GET(ts4_native_resolve_readback)) {
-    return;
+  if (!bytes_per_pixel) {
+    return false;
   }
   const auto start = std::chrono::steady_clock::now();
   State::PendingReadback pending;
@@ -914,7 +908,7 @@ void QueueReadback(const textures::FetchConstant& fetch, const textures::Resolve
           g.device, VkDeviceSize(target.width) * target.height * bytes_per_pixel,
           VK_BUFFER_USAGE_TRANSFER_DST_BIT, vk_util::MemoryPurpose::kReadback, pending.buffer,
           pending.memory)) {
-    return;
+    return false;
   }
   const VkCommandBuffer cb = g.slot->main_cb;
   ImageBarrier(cb, target.image, VK_IMAGE_ASPECT_COLOR_BIT, layout,
@@ -930,6 +924,23 @@ void QueueReadback(const textures::FetchConstant& fetch, const textures::Resolve
   ++g.hitch.readbacks_queued;
   g.hitch.readback_queue_ns += ns;
   g.readback_ns_total += ns;
+  return true;
+}
+
+// Copies the first resolve in a run of consecutive frames to a readback
+// buffer (burst readback): one-off render-to-texture results reach guest
+// memory, per-frame targets cost nothing after their first frame.
+void QueueReadback(const textures::FetchConstant& fetch, const textures::ResolveTarget& target,
+                   VkImageLayout& layout) {
+  const uint32_t address = fetch.dwords[1] & 0xFFFFF000;
+  State::ResolveRun& run = g.resolve_runs[address];
+  if (run.last_frame + 1 < g.frame || run.last_frame == 0) {
+    run.run_start = g.frame;
+  }
+  run.last_frame = g.frame;
+  if (run.run_start == g.frame && REXCVAR_GET(ts4_native_resolve_readback)) {
+    RecordReadback(fetch, target, layout);
+  }
 }
 
 // --- GPU timer ----------------------------------------------------------------
@@ -1229,9 +1240,32 @@ void EndRendering() {
   }
 }
 
+// Submits the frame so far and waits for it. ReopenFrame must follow.
+VkResult SubmitFrameSoFarAndWait() {
+  EndRendering();
+  SubmitCommandBuffers(*g.slot);
+  return g_vk.dfn->vkWaitForFences(g_vk.vk_device, 1, &g.slot->fence, VK_TRUE, UINT64_MAX);
+}
+
+// Reopens the frame's command buffers after SubmitFrameSoFarAndWait. The next
+// draw begins rendering again with its targets loaded.
+void ReopenFrame() {
+  const VulkanDevice::Functions& dfn = *g_vk.dfn;
+  FrameSlot& slot = *g.slot;
+  dfn.vkResetFences(g_vk.vk_device, 1, &slot.fence);
+  OpenCommandBuffers(slot);
+  // The fence wait orders the two submissions; this barrier makes the
+  // earlier one's writes visible to the rest of the frame.
+  VkMemoryBarrier barrier = {VK_STRUCTURE_TYPE_MEMORY_BARRIER};
+  barrier.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
+  barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+  dfn.vkCmdPipelineBarrier(slot.upload_cb, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                           VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &barrier, 0, nullptr, 0,
+                           nullptr);
+}
+
 // The fault finder (--ts4_native_debug_fault_finder): submits the frame so
-// far after a draw and waits for it, then reopens the frame's command
-// buffers. The next draw begins rendering again with its targets loaded.
+// far after a draw and waits for it, then reopens the frame.
 void SubmitDrawAndWait(const uint8_t* d3d, const VertexLayout& layout,
                        const uint32_t strides[kMaxStreams]) {
   if (!g.fault_finder.Active(g.frame)) {
@@ -1263,11 +1297,7 @@ void SubmitDrawAndWait(const uint8_t* d3d, const VertexLayout& layout,
   // The line survives a driver that ends the process.
   rex::FlushLogging();
 
-  const VulkanDevice::Functions& dfn = *g_vk.dfn;
-  FrameSlot& slot = *g.slot;
-  EndRendering();
-  SubmitCommandBuffers(slot);
-  VkResult waited = dfn.vkWaitForFences(g_vk.vk_device, 1, &slot.fence, VK_TRUE, UINT64_MAX);
+  VkResult waited = SubmitFrameSoFarAndWait();
   if (++g.fault_finder_draws == REXCVAR_GET(ts4_native_debug_fail_draw)) {
     waited = VK_ERROR_DEVICE_LOST;
   }
@@ -1279,17 +1309,7 @@ void SubmitDrawAndWait(const uint8_t* d3d, const VertexLayout& layout,
     line = g.fault_finder.Finish();
   }
   REXLOG_INFO("{}", line);
-
-  dfn.vkResetFences(g_vk.vk_device, 1, &slot.fence);
-  OpenCommandBuffers(slot);
-  // The fence wait orders the two submissions; this barrier makes the
-  // earlier one's writes visible to the rest of the frame.
-  VkMemoryBarrier barrier = {VK_STRUCTURE_TYPE_MEMORY_BARRIER};
-  barrier.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
-  barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
-  dfn.vkCmdPipelineBarrier(slot.upload_cb, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                           VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &barrier, 0, nullptr, 0,
-                           nullptr);
+  ReopenFrame();
 }
 
 // width and height are the guest size.
@@ -2532,6 +2552,42 @@ void CopyDepthToStaging(RenderTarget& found, uint32_t width, uint32_t height, Vk
 }
 
 }  // namespace
+
+void OnReadTexture(const uint8_t* base, uint32_t texture) {
+  const HookTimer timer;
+  if (!g.device || !texture) {
+    return;
+  }
+  const textures::FetchConstant fetch =
+      textures::LoadFetchConstant(base + texture + kTextureFetchConstant);
+  const textures::ResolveTarget target =
+      textures::FindResolveTarget(fetch.dwords[1] & 0xFFFFF000);
+  // The address can hold an older resolve of another size.
+  const uint32_t width = (fetch.dwords[2] & 0x1FFF) + 1;
+  const uint32_t height = ((fetch.dwords[2] >> 13) & 0x1FFF) + 1;
+  if (!target.image || *target.layout == VK_IMAGE_LAYOUT_UNDEFINED ||
+      target.width != width * target.scale || target.height != height * target.scale) {
+    return;
+  }
+  BeginFrameIfNeeded();
+  EndRendering();
+  VkImageLayout layout = *target.layout;
+  if (!RecordReadback(fetch, target, layout)) {
+    return;
+  }
+  ImageBarrier(g.slot->main_cb, target.image, VK_IMAGE_ASPECT_COLOR_BIT, layout,
+               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+  *target.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  const VkResult waited = SubmitFrameSoFarAndWait();
+  if (waited < 0) {
+    EndSessionWithGpuFailure(waited, "vkWaitForFences");
+  }
+  // Before the frame reopens: its fence is still signaled.
+  DeliverReadbacks();
+  ReopenFrame();
+  REXLOG_INFO("native renderer: texture {:08X} read back for the game's CPU at frame {} ({}x{})",
+              texture, g.frame, target.width, target.height);
+}
 
 void OnResolve(const uint8_t* base, uint32_t device, uint32_t flags, uint32_t destination,
                uint32_t level) {

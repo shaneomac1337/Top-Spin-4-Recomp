@@ -89,6 +89,10 @@ void OnClear(const uint8_t* base, uint32_t device, uint32_t flags, const int32_t
 void OnResolve(const uint8_t* base, uint32_t device, uint32_t flags, uint32_t destination,
                uint32_t level = 0);
 
+// The game's CPU is about to read this texture object: when a resolve filled
+// it, waits for the GPU and writes the image to guest memory.
+void OnReadTexture(const uint8_t* base, uint32_t texture);
+
 // User-memory draws completed by EndVertices or the inline-commit wrappers.
 // Indices, when present, address the vertex allocation with base_vertex added.
 void OnDrawVertices(const uint8_t* base, uint32_t device, uint32_t primitive,

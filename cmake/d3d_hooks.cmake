@@ -106,6 +106,8 @@ if(TARGET topspin4_Swing_DLL)
     target_sources(topspin4_Swing_DLL PRIVATE src/settings/main_menu_rows_hooks.cpp)
     # The load flash fix's hooks (src/load_flash.h).
     target_sources(topspin4_Swing_DLL PRIVATE src/load_flash_hooks.cpp)
+    # Created players' portraits (src/thumbnail_readback_hook.cpp).
+    target_sources(topspin4_Swing_DLL PRIVATE src/thumbnail_readback_hook.cpp)
     # 60 fps cutaways (src/cutaway_rate.h).
     target_sources(topspin4_Swing_DLL PRIVATE src/cutaway_rate_hooks.cpp)
 endif()
