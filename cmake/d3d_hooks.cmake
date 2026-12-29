@@ -111,3 +111,13 @@ if(TARGET topspin4_Swing_DLL)
     # 60 fps cutaways (src/cutaway_rate.h).
     target_sources(topspin4_Swing_DLL PRIVATE src/cutaway_rate_hooks.cpp)
 endif()
+
+# The wait for the GPU sleeps instead of spinning (src/gpu_wait.h).
+if(TARGET topspin4_Loader_DLL)
+    target_sources(topspin4_Loader_DLL PRIVATE src/gpu_wait_hooks.cpp)
+    target_compile_definitions(topspin4_Loader_DLL PRIVATE TS4_GPU_POLL=sub_830AA4D8)
+endif()
+if(TARGET topspin4_Swing_DLL)
+    target_sources(topspin4_Swing_DLL PRIVATE src/gpu_wait_hooks.cpp)
+    target_compile_definitions(topspin4_Swing_DLL PRIVATE TS4_GPU_POLL=sub_88296988)
+endif()

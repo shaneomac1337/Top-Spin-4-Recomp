@@ -189,6 +189,7 @@ if(TOPSPIN4_BUILD_TESTS AND REXSDK_DIR)
         tests/host/test_swap_choice.cpp
         tests/host/test_device_order.cpp
         tests/host/test_movie_clock.cpp
+        tests/host/test_gpu_wait.cpp
         tests/host/test_cutaway_rate.cpp
         tests/host/test_present_hold.cpp
         tests/host/test_achievement_toast.cpp
