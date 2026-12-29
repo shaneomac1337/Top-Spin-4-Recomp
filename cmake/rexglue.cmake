@@ -111,6 +111,8 @@ endmacro()
 
 # A tree that has never run codegen (scripts/build.ps1 -Action Codegen, which needs the
 # player's game files) builds the host alone, with no guest code.
+# Cross builds pass a codegen tool that runs on this PC (scripts/build.ps1); the build's own does not.
+set(REXGLUE_HOST_TOOL "" CACHE FILEPATH "Codegen tool to run instead of the one this build makes")
 if(REXGLUE_ENTRYPOINT_GENERATED_SOURCES)
 # Codegen runs as part of the build, re-running only when an input in codegen.d
 # changes. Build it alone with 'cmake --build . --target topspin4_codegen'.
@@ -121,7 +123,7 @@ if(REXGLUE_ENTRYPOINT_GENERATED_SOURCES)
 add_custom_command(
     OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/generated/boot/codegen.build.stamp"
            ${REXGLUE_ENTRYPOINT_GENERATED_SOURCES}
-    COMMAND $<TARGET_FILE:rex::rexglue> codegen ${CMAKE_CURRENT_SOURCE_DIR}/topspin4_manifest.toml
+    COMMAND $<IF:$<BOOL:${REXGLUE_HOST_TOOL}>,${REXGLUE_HOST_TOOL},$<TARGET_FILE:rex::rexglue>> codegen ${CMAKE_CURRENT_SOURCE_DIR}/topspin4_manifest.toml
     DEPFILE "${CMAKE_CURRENT_SOURCE_DIR}/generated/boot/codegen.d"
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     COMMENT "Generating recompiled code for topspin4"

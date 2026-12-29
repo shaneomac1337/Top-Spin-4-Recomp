@@ -29,10 +29,14 @@ $gameFiles = @('topspin4.exe', 'topspin4-launcher.exe', 'pipeline-keys.txt', 'HE
 $converterFiles = Get-ConverterFiles $projectRoot
 # The Microsoft Visual C++ runtime goes beside both programs, so a PC without it still starts them.
 $runtimeDlls = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_atomic_wait.dll')
-$installation = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -property installationPath
-$runtimeFolder = Get-ChildItem -Path "$installation/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory |
-    Sort-Object { [version]$_.Parent.Parent.Name } | Select-Object -Last 1
-if (!$runtimeFolder) { throw "No Visual C++ redistributable under $installation/VC/Redist/MSVC" }
+if ($IsLinux) {
+    $runtimeFolder = Get-Item -LiteralPath "$tools/windows-sdk/runtime"  # scripts/bootstrap.ps1
+} else {
+    $installation = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -property installationPath
+    $runtimeFolder = Get-ChildItem -Path "$installation/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory |
+        Sort-Object { [version]$_.Parent.Parent.Name } | Select-Object -Last 1
+    if (!$runtimeFolder) { throw "No Visual C++ redistributable under $installation/VC/Redist/MSVC" }
+}
 $licences = @{
     'TopSpin4Recomp-LICENSE.txt' = "$projectRoot/LICENSE"
     'ReXGlue-LICENSE.txt'     = "$tools/rexglue-source/LICENSE"
@@ -64,7 +68,7 @@ foreach ($dll in $runtimeDlls) {
 $allowed = '\.(exe|dll|txt|md|h)$'
 $sound = [IO.Path]::GetFullPath("$folder/sounds/achievement.wav")
 $unexpected = Get-ChildItem -LiteralPath $folder -Recurse -File |
-    Where-Object { ($_.Name -notmatch $allowed -and $_.FullName -ne $sound) -or $_.FullName -match '\\(gamedata|updatedata|userdata|cache|logs)\\' }
+    Where-Object { ($_.Name -notmatch $allowed -and $_.FullName -ne $sound) -or $_.FullName -match '[\\/](gamedata|updatedata|userdata|cache|logs)[\\/]' }
 if ($unexpected) { throw "Refusing to package: $($unexpected.FullName -join ', ')" }
 
 $zip = "$release/$name.zip"
