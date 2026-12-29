@@ -188,6 +188,13 @@ applied. Without the update it doesn't run.
 **Does it run on Steam Deck or Linux?**
 It runs through Proton (tested with GE-Proton11-7), with some frame drops.
 
+If you play with a gamepad on KDE and the screen locks, start the Launcher through
+`kde-inhibit`, for example with [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher):
+
+```bash
+kde-inhibit --power --screenSaver umu-run ./topspin4-launcher.exe
+```
+
 **Was AI used?**
 Yes, a lot. I'm a software engineer, and most of the code and the docs were written with
 Claude Code, an AI coding agent. I steered the work, played and tested every change, and

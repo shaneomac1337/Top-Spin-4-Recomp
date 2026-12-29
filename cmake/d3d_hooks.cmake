@@ -110,6 +110,8 @@ if(TARGET topspin4_Swing_DLL)
     target_sources(topspin4_Swing_DLL PRIVATE src/thumbnail_readback_hook.cpp)
     # 60 fps cutaways (src/cutaway_rate.h).
     target_sources(topspin4_Swing_DLL PRIVATE src/cutaway_rate_hooks.cpp)
+    # The file read race (src/file_reads.h).
+    target_sources(topspin4_Swing_DLL PRIVATE src/file_reads_hooks.cpp)
 endif()
 
 # The wait for the GPU sleeps instead of spinning (src/gpu_wait.h).
