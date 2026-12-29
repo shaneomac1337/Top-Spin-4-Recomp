@@ -18,6 +18,10 @@ before starting.
   session on a build with the `session health` line (`src/native/session_health.cpp`), its first
   minutes compared with its last. A CPU probe that rises means the clock dropped; page protect or
   caught writes, Wine's page protection; handles or memory, a leak.
+  Probable cause, not confirmed on a Deck: the main thread polled the GPU without a pause and kept a
+  core at 100% (`src/gpu_wait.h` now sleeps there), which costs a Deck heat and shared power. A 25
+  minute session on a Linux desktop (RX 7900 XT, GE-Proton11-20, 2026-12-29), before that change,
+  held 60 fps with flat memory. Next: a 30 minute Deck session on a build with it.
 - **Issue #2, two-GPU laptops.** Asked the reporter for the crash zip and a `REX_VULKAN_DEVICE=1`
   run. Patch 0047 prefers the discrete GPU, unconfirmed on a real hybrid laptop.
 - **Issue #5, 11th-gen Intel.** The 1.0.0 crash zip ran on the Intel (`0x9A68`, driver 101.2079), not
