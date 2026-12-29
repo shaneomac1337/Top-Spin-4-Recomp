@@ -8,6 +8,8 @@
 #include <rex/ui/vulkan/instance.h>
 #include <rex/ui/vulkan/util.h>
 
+#include "native/descriptor_slots.h"
+
 namespace topspin4::native {
 
 Context g_vk;
@@ -34,8 +36,9 @@ struct UploadSlot {
 std::vector<UploadSlot> g_slots;
 UploadSlot* g_slot = nullptr;
 VkDeviceSize g_chunk_size = 0;
-uint32_t g_next_descriptor[kHeapCount] = {};
-std::vector<uint32_t> g_free_descriptors[kHeapCount];
+DescriptorSlots g_descriptors[kHeapCount] = {
+    DescriptorSlots(kHeapCapacity[kHeapTexture2D]), DescriptorSlots(kHeapCapacity[kHeapTexture3D]),
+    DescriptorSlots(kHeapCapacity[kHeapTextureCube]), DescriptorSlots(kHeapCapacity[kHeapSampler])};
 std::vector<std::pair<uint64_t, Retired>> g_retired;
 bool g_ring_full_logged = false;
 std::string g_missing_features;
@@ -258,16 +261,8 @@ Upload AllocateUpload(VkDeviceSize size, VkDeviceSize alignment) {
   }
 }
 
-uint32_t AllocateDescriptor(DescriptorHeap heap) {
-  if (!g_free_descriptors[heap].empty()) {
-    const uint32_t index = g_free_descriptors[heap].back();
-    g_free_descriptors[heap].pop_back();
-    return index;
-  }
-  if (g_next_descriptor[heap] >= kHeapCapacity[heap]) {
-    return 0;
-  }
-  return g_next_descriptor[heap]++;
+std::optional<uint32_t> AllocateDescriptor(DescriptorHeap heap) {
+  return g_descriptors[heap].Allocate();
 }
 
 void WriteImageDescriptor(DescriptorHeap heap, uint32_t index, VkImageView view) {
@@ -322,9 +317,7 @@ void DestroyRetired(uint64_t completed_frame) {
       dfn.vkFreeMemory(g_vk.vk_device, objects.memory, nullptr);
     }
     for (const auto& [heap, index] : objects.descriptors) {
-      if (index) {
-        g_free_descriptors[heap].push_back(index);
-      }
+      g_descriptors[heap].Free(index);
     }
   }
   g_retired.resize(kept);

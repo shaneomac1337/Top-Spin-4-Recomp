@@ -4,6 +4,11 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+
+- A likely fix for the crash on Intel Arc graphics at the title screen, which could also end in a blue screen. A draw whose texture was still loading read a GPU descriptor the game had never filled in. On an AMD card, Vulkan's GPU validation reports this at the same point of the title screen, and no longer does. Not tested on an Intel GPU.
+- Two more mistakes in how the renderer builds its pipelines, which some drivers may not tolerate: one vertex input was described twice, and with antialiasing on, some pipelines were put together from parts with different sample counts.
+
 ## [1.0.3] - 2026-12-29
 
 ### Added

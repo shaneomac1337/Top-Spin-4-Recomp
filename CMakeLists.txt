@@ -199,6 +199,7 @@ if(TOPSPIN4_BUILD_TESTS AND REXSDK_DIR)
         tests/native/test_arena_pair.cpp
         tests/native/test_clear_plan.cpp
         tests/native/test_depth_staging.cpp
+        tests/native/test_descriptor_slots.cpp
         tests/native/test_debug_labels.cpp
         tests/native/test_draw_skips.cpp
         tests/native/test_fault_finder.cpp

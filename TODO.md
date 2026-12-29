@@ -24,6 +24,9 @@ before starting.
   held 60 fps with flat memory. Next: a 30 minute Deck session on a build with it.
 - **Issue #2, two-GPU laptops.** Asked the reporter for the crash zip and a `REX_VULKAN_DEVICE=1`
   run. Patch 0047 prefers the discrete GPU, unconfirmed on a real hybrid laptop.
+- **Issue #15, Intel Arc (Meteor Lake, driver 101.8735).** Device lost and a blue screen on the first
+  title screen frame. Draws read descriptor index 0, which was never written; fixed and clean under
+  GPU validation on an RX 7900 XT, not confirmed on an Arc. Waiting on the reporter.
 - **Issue #5, 11th-gen Intel.** The 1.0.0 crash zip ran on the Intel (`0x9A68`, driver 101.2079), not
   the RTX 3060. Native refused it for lacking `shaderInt64`, then Classic crashed. Patch 0047 should
   move this player to the NVIDIA. Waiting on 1.0.1 and the reporter.
