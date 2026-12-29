@@ -52,7 +52,6 @@ Exit code: 0 pass, 1 fail, 2 the scene could not run.
 """
 import argparse
 import json
-import msvcrt
 import os
 import shutil
 import subprocess
@@ -84,6 +83,25 @@ BLACK_MAX = 16
 MAX_FRAMES_IN_FLIGHT = 4
 
 
+if sys.platform == "win32":
+    import msvcrt
+
+    def lock_file(fd):
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+
+    def unlock_file(fd):
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+else:  # the tests run on Linux too
+    import fcntl
+
+    def lock_file(fd):
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def unlock_file(fd):
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 class SceneError(Exception):
     pass
 
@@ -107,7 +125,7 @@ class GameRunLock:
         except PermissionError as error:  # the smoke run holds it
             raise RunLockBusy(f"a game run is going ({self.path} is held)") from error
         try:
-            msvcrt.locking(self.fd, msvcrt.LK_NBLCK, 1)
+            lock_file(self.fd)
         except OSError as error:  # another scene run holds it
             os.close(self.fd)
             self.fd = None
@@ -115,8 +133,7 @@ class GameRunLock:
         return self
 
     def __exit__(self, *exc):
-        os.lseek(self.fd, 0, os.SEEK_SET)
-        msvcrt.locking(self.fd, msvcrt.LK_UNLCK, 1)
+        unlock_file(self.fd)
         os.close(self.fd)
         self.fd = None
 

@@ -191,6 +191,7 @@ public sealed class DiscArtFolderTests : IDisposable
     [Fact]
     public void A_write_that_fails_half_way_keeps_the_earlier_folder_whole()
     {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows refuses to replace an open file.");
         Read(new TestArtDisc());
         var before = DiscArtFolder.Open(Art);
         var stamp = before.Stamp;
