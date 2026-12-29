@@ -4,6 +4,8 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-29
+
 ### Added
 
 - The build scripts also run on Linux, where they build the same Windows version (README, "Building the Windows version on Linux"). There is no native Linux version.
