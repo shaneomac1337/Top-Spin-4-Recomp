@@ -4,6 +4,8 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-30
+
 ### Fixed
 
 - A likely fix for the crash on Intel Arc graphics at the title screen, which could also end in a blue screen. A draw whose texture was still loading read a GPU descriptor the game had never filled in. On an AMD card, Vulkan's GPU validation reports this at the same point of the title screen, and no longer does. Not tested on an Intel GPU.
