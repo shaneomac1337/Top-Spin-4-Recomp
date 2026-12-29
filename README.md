@@ -223,6 +223,35 @@ Codegen only takes the known Modules and their Title Update 1 patches, checked b
 (`scripts/build.ps1`). `package.ps1` refuses to pack anything that looks like game data.
 
 <details>
+<summary>Building the Windows version on Linux</summary>
+
+The same scripts build the same Windows version on Linux; there is no native Linux version. You
+need PowerShell 7, CMake, Ninja, Python 3, Git, and a Windows drive with Visual Studio 2026 Build
+Tools, mounted read-only: `bootstrap.ps1` copies the Windows SDK and MSVC files from it. On
+Arch, LLVM's linker also needs the `libxml2-legacy` package.
+
+```bash
+pwsh scripts/bootstrap.ps1 -WindowsDrive /mnt/windows
+pwsh scripts/build.ps1 -Action Launcher
+```
+
+Codegen needs your disc's files in `gamedata/` and Title Update 1 in `updatedata/`, as above.
+`topspin4-setup.exe` is a Windows program: run it through Wine or Proton, or copy both folders from
+a Windows checkout. Then:
+
+```bash
+pwsh scripts/build.ps1 -Action Codegen
+pwsh scripts/build.ps1 -Action Build
+```
+
+`build-xenosrecomp.ps1`, `package.ps1` and `build.ps1 -Action Check` work too. `Check` also needs
+[uv](https://docs.astral.sh/uv/), [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher)
+and a [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom/releases) release unpacked in
+`.tools/proton/`. `smoke.ps1` and the scene runner still need Windows.
+
+</details>
+
+<details>
 <summary>Checks and scene runs</summary>
 
 ```powershell

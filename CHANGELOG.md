@@ -4,6 +4,10 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+
+- The build scripts also run on Linux, where they build the same Windows version (README, "Building the Windows version on Linux"). There is no native Linux version.
+
 ### Fixed
 
 - The game kept one CPU core fully busy while it waited for the graphics, in the menus and in matches. It now sleeps while it waits. In a match on a Ryzen 7 9800X3D through Proton, the game's main thread went from 100% to 27% of a core at the same 60 fps. This leaves more power for the GPU on handhelds; whether it cures the Steam Deck's slowdown in long sessions is not tested.
