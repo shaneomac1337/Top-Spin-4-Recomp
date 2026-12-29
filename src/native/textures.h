@@ -40,8 +40,8 @@ struct Binding {
 
 // Records guest-memory uploads into upload_cb when a texture is new or its
 // data changed. Reading and converting guest data runs on worker threads;
-// without wait, a texture still being read binds its previous content (or
-// the default image when new), with wait the read is waited for.
+// with wait a read is always waited for; without, a new texture's is within a
+// limit per frame (texture_wait.h), and past it the default image is bound.
 // Unsupported textures bind the default image and report supported = false.
 Binding Bind(const FetchConstant& fetch, VkCommandBuffer upload_cb, uint64_t frame, bool wait);
 
@@ -93,9 +93,9 @@ struct CacheSizes {
 };
 CacheSizes Sizes();
 
-// At each frame's start, before any Bind: takes this frame's texture filtering, texture sharpness
-// bias and bias limit from the plan. A change reaches the samplers draws look up from this frame
-// on; the old ones stay for frames still in flight.
+// At each frame's start, before any Bind: resets the frame's wait for new textures, and takes this
+// frame's texture filtering, texture sharpness bias and bias limit from the plan. A change reaches
+// the samplers draws look up from this frame on; the old ones stay for frames still in flight.
 void BeginFrame(uint64_t frame, const image_quality::Plan& plan);
 
 // Destroys guest-memory textures no draw has used for a while, so memory does

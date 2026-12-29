@@ -224,6 +224,7 @@ if(TOPSPIN4_BUILD_TESTS AND REXSDK_DIR)
         tests/native/test_texture_decode.cpp
         tests/native/test_texture_formats.cpp
         tests/native/test_texture_layout.cpp
+        tests/native/test_texture_wait.cpp
         tests/native/test_thread_budget.cpp
         tests/native/test_write_watch.cpp
         src/settings/settings_cvars.cpp

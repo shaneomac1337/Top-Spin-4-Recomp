@@ -14,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -32,6 +33,7 @@
 #include "native/image_quality.h"
 #include "native/sampler_choice.h"
 #include "native/texture_layout.h"
+#include "native/texture_wait.h"
 #include "native/thread_budget.h"
 #include "native/vk_context.h"
 #include "native/write_watch.h"
@@ -136,6 +138,7 @@ struct Texture {
   // A read of guest memory in progress on a worker (or done, to apply).
   std::shared_ptr<struct TextureJob> job;
   bool uploaded = false;
+  uint64_t missed_frame = UINT64_MAX;  // the last frame that drew without its content
   bool is_resolve_target = false;
   uint32_t scale = 1;  // a resolve target's host size / guest size
   bool red_blue_swapped = false;
@@ -165,6 +168,9 @@ struct State {
   uint64_t upload_bytes = 0;
   uint64_t upload_ns = 0;
   uint64_t wait_ns = 0;
+  TextureWait wait;            // what this frame may still wait for new textures
+  uint32_t missing = 0;        // textures this frame drew without
+  std::string first_missing;   // one of them, for the log
   // Any thread reading guest textures.
   std::atomic<uint64_t> read_ns{0};
   std::atomic<uint64_t> watch_ns{0};  // of which write-protecting pages
@@ -666,6 +672,22 @@ void FinishJob(Texture& texture, VkCommandBuffer cb, bool wait) {
   texture.job.reset();
 }
 
+// Render thread: a new texture's first read, waited for within the frame's limit (TextureWait).
+void FinishNewTexture(Texture& texture, VkCommandBuffer cb) {
+  TextureJob* job = texture.job.get();
+  if (!job->done && g.wait.Left() > TextureWait::Duration::zero()) {
+    const auto start = std::chrono::steady_clock::now();
+    {
+      std::unique_lock lock(g.mutex);
+      g.job_done.wait_for(lock, g.wait.Left(), [job] { return job->done.load(); });
+    }
+    const uint64_t waited = NsSince(start);
+    g.wait.Spend(TextureWait::Duration(waited));
+    g.wait_ns += waited;
+  }
+  FinishJob(texture, cb, false);
+}
+
 xenos::xe_gpu_texture_fetch_t Decode(const FetchConstant& fetch) {
   xenos::xe_gpu_texture_fetch_t decoded;
   std::memcpy(&decoded, fetch.dwords, sizeof(decoded));
@@ -826,7 +848,7 @@ Binding Bind(const FetchConstant& raw, VkCommandBuffer upload_cb, uint64_t frame
   // title screen. A movie's planes (Y, U, V and alpha, each a single-channel 8-bit texture: the
   // replay wipe's Bink, the XUI movies) are read before the draw too: drawn with the default, the
   // first frames of the replay wipe convert Y = U = V = 0 to a green frame. Other new textures
-  // stay on the workers; waiting for the players' textures held intro frames up to 84 ms longer.
+  // are waited for within a limit per frame (FinishNewTexture).
   wait = wait || (!texture.uploaded &&
                   ((t.width == kScreenImageWidth && t.height == kScreenImageHeight) ||
                    fetch.format == xenos::TextureFormat::k_8));
@@ -877,7 +899,16 @@ Binding Bind(const FetchConstant& raw, VkCommandBuffer upload_cb, uint64_t frame
       }
     }
   }
+  if (!texture.uploaded && texture.job) {
+    FinishNewTexture(texture, upload_cb);
+  }
   g.upload_ns += NsSince(start);
+  if (!texture.uploaded && texture.missed_frame != frame) {
+    texture.missed_frame = frame;
+    if (!g.missing++) {
+      g.first_missing = fmt::format("{}x{} at {:08X}", t.width, t.height, base_address);
+    }
+  }
   if (!texture.image) {
     if (!texture.job) {
       g.textures.erase(key);  // the image could not be created; try again later
@@ -1082,6 +1113,12 @@ void BeginFrame(uint64_t frame, const image_quality::Plan& plan) {
     g.lod_bias = plan.lod_bias;
   }
   g.max_lod_bias = plan.max_lod_bias;
+  if (g.missing) {
+    REXLOG_INFO("native renderer: the frame before {} drew without {} textures still loading "
+                "(first {})", frame, g.missing, g.first_missing);
+    g.missing = 0;
+  }
+  g.wait.BeginFrame();
   if (plan.texture_filtering != g.texture_filtering) {
     // Old samplers stay for frames in flight; each level used adds its own to
     // the sampler heap (kHeapCapacity), so the count shows the headroom left.

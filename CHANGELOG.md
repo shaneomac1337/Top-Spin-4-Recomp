@@ -8,6 +8,8 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 - A likely fix for the crash on Intel Arc graphics at the title screen, which could also end in a blue screen. A draw whose texture was still loading read a GPU descriptor the game had never filled in. On an AMD card, Vulkan's GPU validation reports this at the same point of the title screen, and no longer does. Not tested on an Intel GPU.
 - Two more mistakes in how the renderer builds its pipelines, which some drivers may not tolerate: one vertex input was described twice, and with antialiasing on, some pipelines were put together from parts with different sample counts.
+- A likely fix for a player's clothes and face turning black for a single frame, mostly just before a serve. When the game brought in a new texture, the player was drawn without it until it had loaded. The game now waits for new textures, up to 8 ms per frame. In a scripted match, frames drawn with a texture missing went from 74 to 4, all four in loading and intro scenes, at the same frame times. Not tested on a Steam Deck or on Windows.
+- The log now says when a frame was drawn with textures still missing.
 
 ## [1.0.3] - 2026-12-29
 
