@@ -1,3 +1,4 @@
+# Builds the Windows port, on Windows or (cmake/windows-cross.cmake) on Linux.
 param(
     # Codegen translates the Modules to C++ in generated/ (needs the player's game files).
     # Launcher publishes the preparation console tool (topspin4-setup) to out/launcher/publish
@@ -25,13 +26,19 @@ $env:GIT_OPTIONAL_LOCKS = '0'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location $projectRoot
 New-Item -ItemType Directory -Force analysis | Out-Null
+# Linux distributions may have no plain python command.
+$pythonCommand = $IsLinux ? 'python3' : 'python'
 if ($Action -eq 'Check') {
-    & python -m pytest "$projectRoot/tests" -q
+    if ($IsLinux) {
+        & uvx --with numpy --with pillow pytest "$projectRoot/tests" -q
+    } else {
+        & python -m pytest "$projectRoot/tests" -q
+    }
     if ($LASTEXITCODE -ne 0) { throw "pytest failed (exit $LASTEXITCODE)" }
     # The D3D hooks' argument registers against the game's call sites; needs the generated code,
     # which a tree without game data does not have.
     if ((Test-Path "$projectRoot/generated/loader") -and (Test-Path "$projectRoot/generated/swing")) {
-        & python "$PSScriptRoot/d3d_callsites.py"
+        & $pythonCommand "$PSScriptRoot/d3d_callsites.py"
         if ($LASTEXITCODE -ne 0) { throw "d3d_callsites.py flagged hook arguments (exit $LASTEXITCODE)" }
     }
     & $PSCommandPath -Action Test -Jobs $Jobs -Configuration $Configuration
@@ -85,37 +92,50 @@ if ($Action -in 'Launcher', 'LauncherTest') {
     return
 }
 
-$sdk = "$projectRoot/.tools/rexglue-0.10.0/win-amd64"
 $source = "$projectRoot/.tools/rexglue-source"
-$llvm = "$projectRoot/.tools/llvm-21.1.8/bin"
-$cmakeRoot = "$VisualStudioRoot/Common7/IDE/CommonExtensions/Microsoft/CMake"
-$cmake = "$cmakeRoot/CMake/bin/cmake.exe"
-. "$PSScriptRoot/Select-Msvc.ps1"
-$msvc = Select-Msvc $VisualStudioRoot $llvm
-$windowsVersion = Get-ChildItem "$WindowsSdkRoot/Include" -Directory |
-    Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
-foreach ($path in @("$sdk/bin/rexglue.exe", "$llvm/clang++.exe", $cmake, "$source/CMakeLists.txt",
-    "$cmakeRoot/Ninja/ninja.exe", "$($msvc.FullName)/include/vector",
-    "$WindowsSdkRoot/Include/$($windowsVersion.Name)/um/Windows.h")) {
-    if (!(Test-Path -LiteralPath $path)) { throw "Missing build prerequisite: $path (run scripts/bootstrap.ps1)" }
+if ($IsLinux) {
+    . "$PSScriptRoot/Use-CrossToolchain.ps1"
+    $crossArguments = Use-CrossToolchain $projectRoot
+    $rexglue = "$projectRoot/.tools/rexglue-0.10.0/linux-amd64/bin/rexglue"
+    $cmake = (Get-Command cmake -ErrorAction Stop).Source
+    $python = (Get-Command python3 -ErrorAction Stop).Source
+    if (!(Test-Path -LiteralPath $rexglue)) { throw "Missing build prerequisite: $rexglue (run scripts/bootstrap.ps1)" }
+} else {
+    $rexglue = "$projectRoot/.tools/rexglue-0.10.0/win-amd64/bin/rexglue.exe"
+    $llvm = "$projectRoot/.tools/llvm-21.1.8/bin"
+    $cmakeRoot = "$VisualStudioRoot/Common7/IDE/CommonExtensions/Microsoft/CMake"
+    $cmake = "$cmakeRoot/CMake/bin/cmake.exe"
+    . "$PSScriptRoot/Select-Msvc.ps1"
+    $msvc = Select-Msvc $VisualStudioRoot $llvm
+    $windowsVersion = Get-ChildItem "$WindowsSdkRoot/Include" -Directory |
+        Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+    foreach ($path in @($rexglue, "$llvm/clang++.exe", $cmake, "$source/CMakeLists.txt",
+        "$cmakeRoot/Ninja/ninja.exe", "$($msvc.FullName)/include/vector",
+        "$WindowsSdkRoot/Include/$($windowsVersion.Name)/um/Windows.h")) {
+        if (!(Test-Path -LiteralPath $path)) { throw "Missing build prerequisite: $path (run scripts/bootstrap.ps1)" }
+    }
+    $python = (Get-Command python.exe -ErrorAction Stop).Source
+    $env:PATH = "$llvm;$cmakeRoot/Ninja;$($msvc.FullName)/bin/Hostx64/x64;$WindowsSdkRoot/bin/$($windowsVersion.Name)/x64;$env:PATH"
+    $env:INCLUDE = "$($msvc.FullName)/include;$WindowsSdkRoot/Include/$($windowsVersion.Name)/ucrt;$WindowsSdkRoot/Include/$($windowsVersion.Name)/shared;$WindowsSdkRoot/Include/$($windowsVersion.Name)/um;$WindowsSdkRoot/Include/$($windowsVersion.Name)/winrt"
+    $env:LIB = "$($msvc.FullName)/lib/x64;$WindowsSdkRoot/Lib/$($windowsVersion.Name)/ucrt/x64;$WindowsSdkRoot/Lib/$($windowsVersion.Name)/um/x64"
 }
 $revision = (Invoke-Hidden (Get-Command git).Source @('-C', $source, 'rev-parse', 'HEAD') | Out-String).Trim()
 if ($revision -ne 'f5337cdc947ff6d4c4196737e2c807a48f2a1fc2') { throw "Unexpected ReXGlue source revision: $revision" }
 # Fails if patches/ changed since the tree was patched.
 & "$PSScriptRoot/apply-patches.ps1" | Out-Null
 
-$env:PATH = "$llvm;$cmakeRoot/Ninja;$($msvc.FullName)/bin/Hostx64/x64;$WindowsSdkRoot/bin/$($windowsVersion.Name)/x64;$env:PATH"
-$env:INCLUDE = "$($msvc.FullName)/include;$WindowsSdkRoot/Include/$($windowsVersion.Name)/ucrt;$WindowsSdkRoot/Include/$($windowsVersion.Name)/shared;$WindowsSdkRoot/Include/$($windowsVersion.Name)/um;$WindowsSdkRoot/Include/$($windowsVersion.Name)/winrt"
-$env:LIB = "$($msvc.FullName)/lib/x64;$WindowsSdkRoot/Lib/$($windowsVersion.Name)/ucrt/x64;$WindowsSdkRoot/Lib/$($windowsVersion.Name)/um/x64"
-
 $preset = "win-amd64-$($Configuration.ToLowerInvariant())"
 $buildDirectory = "$projectRoot/out/build/$preset"
 # Vulkan only (ADR-0005), so the SDK is always built from the patched source tree.
-$configureArguments = @('--preset', $preset, '-B', $buildDirectory, "-DREXSDK_DIR=$source",
-    '-DREXGLUE_USE_VULKAN=ON', '-DREXGLUE_USE_D3D12=OFF',
-    "-DPYTHON_EXECUTABLE=$((Get-Command python.exe -ErrorAction Stop).Source)",
+$toolchain = if ($IsLinux) {
+    @('-S', $projectRoot, "-DCMAKE_BUILD_TYPE=$Configuration", "-DREXGLUE_HOST_TOOL=$rexglue") + $crossArguments
+} else {
     # The SDK's Windows x64 preset, when compiling it from source.
-    '-DCMAKE_C_FLAGS=-march=x86-64-v2', '-DCMAKE_CXX_FLAGS=-march=x86-64-v2') + $CMakeArgs
+    @('--preset', $preset, '-DCMAKE_C_FLAGS=-march=x86-64-v2', '-DCMAKE_CXX_FLAGS=-march=x86-64-v2')
+}
+$configureArguments = $toolchain + @('-B', $buildDirectory, "-DREXSDK_DIR=$source",
+    '-DREXGLUE_USE_VULKAN=ON', '-DREXGLUE_USE_D3D12=OFF',
+    "-DPYTHON_EXECUTABLE=$python") + $CMakeArgs
 # FidelityFX headers enable the runtime's CAS sharpening and FSR 1 upscaling output filters.
 $fidelityfx = "$projectRoot/.tools/fidelityfx-sdk"
 if (Test-Path "$fidelityfx/sdk/include") { $configureArguments += "-DREXGLUE_FIDELITYFX_SOURCE_DIR=$fidelityfx" }
@@ -143,21 +163,37 @@ if ($Action -eq 'Codegen') {
             throw "$target is not the Reference build's $($moduleFile.File) (media 60819732 with Title Update 1)."
         }
     }
-    Invoke-Hidden "$sdk/bin/rexglue.exe" @('codegen', 'topspin4_manifest.toml', '--ignore-stamp') -LogPath "$projectRoot/analysis/codegen.log"
+    Invoke-Hidden $rexglue @('codegen', 'topspin4_manifest.toml', '--ignore-stamp') -LogPath "$projectRoot/analysis/codegen.log"
 } elseif ($Action -eq 'Configure') {
     Invoke-Hidden $cmake $configureArguments -LogPath "$projectRoot/analysis/configure.log"
 } elseif ($Action -eq 'Test') {
     Invoke-Hidden $cmake ($configureArguments + '-DTOPSPIN4_BUILD_TESTS=ON') -LogPath "$projectRoot/analysis/configure.log"
     Invoke-Hidden $cmake @('--build', $buildDirectory, '--parallel', "$Jobs", '--target', 'topspin4_host_tests') -LogPath "$projectRoot/analysis/build-tests.log"
-    & "$buildDirectory/topspin4_host_tests.exe"
+    if ($IsLinux) {
+        . "$PSScriptRoot/Use-Proton.ps1"
+        # A console program's output does not come back through Proton, so Catch2 writes a file.
+        $results = "$projectRoot/analysis/host-tests.log"
+        Remove-Item -LiteralPath $results -ErrorAction SilentlyContinue
+        Invoke-Proton $projectRoot "$buildDirectory/topspin4_host_tests.exe" @('--out', "Z:$results") *> "$projectRoot/analysis/host-tests-proton.log"
+        $testExit = $LASTEXITCODE
+        if (!(Test-Path -LiteralPath $results)) { throw "The host unit tests did not start. Log: $projectRoot/analysis/host-tests-proton.log" }
+        Get-Content -LiteralPath $results
+        $global:LASTEXITCODE = $testExit
+    } else {
+        & "$buildDirectory/topspin4_host_tests.exe"
+    }
     if ($LASTEXITCODE -ne 0) { throw "Host unit tests failed (exit $LASTEXITCODE)" }
 } else {
+    # A fresh clone goes from Codegen straight to Build; a configured folder keeps its settings.
+    if (!(Test-Path -LiteralPath "$buildDirectory/build.ninja")) {
+        Invoke-Hidden $cmake $configureArguments -LogPath "$projectRoot/analysis/configure.log"
+    }
     Invoke-Hidden $cmake @('--build', $buildDirectory, '--parallel', "$Jobs") -LogPath "$projectRoot/analysis/build.log"
     # Keys on the shipped list whose shaders are in neither the dev shader pack nor the top-ups
     # the game merges into it (a pack is game data, so only a local one is checked).
     $pack = "$projectRoot/cache/topspin4.shaderpack"
     if (Test-Path -LiteralPath $pack) {
-        & python "$PSScriptRoot/pipeline_keys.py" check "$projectRoot/data/pipeline-keys.txt" $pack --top-ups "$projectRoot/cache/shader-topup"
+        & $pythonCommand "$PSScriptRoot/pipeline_keys.py" check "$projectRoot/data/pipeline-keys.txt" $pack --top-ups "$projectRoot/cache/shader-topup"
     } else {
         Write-Output "Pipeline key list not checked: no shader pack at $pack"
     }

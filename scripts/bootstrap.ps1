@@ -1,4 +1,7 @@
-param([string]$SevenZipPath)
+# On Linux this sets up a build of the Windows port (cmake/windows-cross.cmake) and skips the
+# tools that only run on Windows. It copies the Windows SDK and MSVC files, which Microsoft does
+# not offer for Linux, from a Windows system drive mounted at -WindowsDrive (read-only is enough).
+param([string]$SevenZipPath, [string]$WindowsDrive)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Invoke-Hidden.ps1"
 $projectRoot = Split-Path $PSScriptRoot -Parent
@@ -96,6 +99,36 @@ $artifacts = @(
         Executable = '.tools/unluac/unluac.jar'
     }
 )
+if ($IsLinux) {
+    $artifacts = @(
+        @{
+            File = 'rexglue-sdk-0.10.0-linux-amd64.zip'
+            Url = 'https://github.com/rexglue/rexglue-sdk/releases/download/v0.10.0/rexglue-sdk-0.10.0-linux-amd64.zip'
+            Sha256 = '0388edb3f8fb1444f1b0ad5d440cb02d9690ac20a76b04fd6b7dcc19f59328a6'
+            Destination = '.tools/rexglue-0.10.0'
+            Executable = '.tools/rexglue-0.10.0/linux-amd64/bin/rexglue'
+        },
+        @{
+            File = 'LLVM-21.1.8-Linux-X64.tar.xz'
+            Url = 'https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/LLVM-21.1.8-Linux-X64.tar.xz'
+            Sha256 = 'b3b7f2801d15d50736acea3c73982994d025b01c2f035b91ae3b49d1b575732b'
+            Destination = '.tools/llvm-21.1.8-linux'
+            Executable = '.tools/llvm-21.1.8-linux/bin/clang++'
+            # The whole archive unpacks to many times this.
+            Members = @('clang', 'clang++', 'clang-21', 'clang-cl', 'clang-scan-deps', 'lld', 'lld-link', 'llvm-ar', 'llvm-lib',
+                'llvm-mt', 'llvm-nm', 'llvm-objdump', 'llvm-pdbutil', 'llvm-ranlib', 'llvm-rc', 'llvm-readobj',
+                'llvm-symbolizer' | ForEach-Object { "LLVM-21.1.8-Linux-X64/bin/$_" }) + 'LLVM-21.1.8-Linux-X64/lib/clang'
+            Strip = 1
+        },
+        @{
+            File = 'dotnet-sdk-10.0.405-linux-x64.tar.gz'
+            Url = 'https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-x64.tar.gz'
+            Sha512 = '04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5'
+            Destination = '.tools/dotnet-sdk'
+            Executable = '.tools/dotnet-sdk/sdk/10.0.405/dotnet.dll'
+        }
+    )
+}
 foreach ($artifact in $artifacts) {
     if (Test-Path -LiteralPath $artifact.Executable) {
         Write-Output "Present $($artifact.Executable)"
@@ -112,6 +145,19 @@ foreach ($artifact in $artifacts) {
     }
     if ($archive.EndsWith('.zip')) {
         Expand-Archive $archive $artifact.Destination -Force
+    } elseif ($archive -match '\.tar\.[gx]z$') {
+        # Unpacked beside the destination, over links to what is there already, and moved in when
+        # complete, so a stopped run does not leave half a tool that looks present.
+        $partial = "$($artifact.Destination).partial"
+        if (Test-Path -LiteralPath $partial) { Remove-Item -LiteralPath $partial -Recurse -Force }
+        New-Item -ItemType Directory $partial | Out-Null
+        if (Test-Path -LiteralPath $artifact.Destination) {
+            $null = Invoke-Hidden (Get-Command cp).Source @('-al', "$($artifact.Destination)/.", "$partial/")
+        }
+        $null = Invoke-Hidden (Get-Command tar).Source (@('-xf', $archive, '-C', $partial,
+            "--strip-components=$([int]$artifact.Strip)") + @($artifact.Members | Where-Object { $_ }))
+        if (Test-Path -LiteralPath $artifact.Destination) { Remove-Item -LiteralPath $artifact.Destination -Recurse -Force }
+        Move-Item -LiteralPath $partial $artifact.Destination
     } elseif ($archive.EndsWith('.jar')) {
         New-Item -ItemType Directory -Force $artifact.Destination | Out-Null
         Copy-Item $archive $artifact.Executable
@@ -128,7 +174,24 @@ foreach ($artifact in $artifacts) {
     }
     Write-Output "Verified $($artifact.File)"
 }
-New-Item -ItemType File -Force .tools/xenia-edge/portable.txt | Out-Null
+if ($IsLinux) {
+    # Expand-Archive drops the executable bit.
+    $null = Invoke-Hidden (Get-Command chmod).Source @('+x', '.tools/rexglue-0.10.0/linux-amd64/bin/rexglue')
+    if ((& (Get-Command ldd).Source '.tools/llvm-21.1.8-linux/bin/lld' | Out-String) -match '(\S+) => not found') {
+        throw "The pinned LLVM's linker needs $($Matches[1]). Install it, or copy it into .tools/llvm-21.1.8-linux/lib (Arch: package libxml2-legacy)."
+    }
+    if (Test-Path -LiteralPath '.tools/windows-sdk/msvc/include/vector') {
+        Write-Output 'Present .tools/windows-sdk'
+    } else {
+        if (!$WindowsDrive) {
+            throw 'The build needs the Windows SDK and MSVC files. Mount a Windows drive that has Visual Studio 2026 Build Tools and pass it as -WindowsDrive.'
+        }
+        . "$PSScriptRoot/Copy-WindowsSdk.ps1"
+        Copy-WindowsSdk $WindowsDrive "$projectRoot/.tools/windows-sdk" 21
+    }
+} else {
+    New-Item -ItemType File -Force .tools/xenia-edge/portable.txt | Out-Null
+}
 
 # Sources, unpatched. rexglue-source and xenosrecomp sit at the commits
 # WWE_ALLSTARS-RECOMP builds on, so its patches/ port across cleanly.
