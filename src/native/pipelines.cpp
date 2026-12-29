@@ -71,7 +71,6 @@ namespace topspin4::native::pipelines {
 namespace {
 
 using guest::InputLocation;
-using guest::kInputLocations;
 
 constexpr char kKeysFile[] = "keys.bin";
 constexpr char kCacheFile[] = "driver-cache.bin";
@@ -326,13 +325,11 @@ void FillVertexInput(Desc& d, const PipelineKey& key) {
     d.attributes[attribute_count++] = {key.attributes[i].location, key.attributes[i].stream,
                                        key.attributes[i].format, key.attributes[i].offset};
   }
-  for (const InputLocation& l : kInputLocations) {
-    if (key.dummy_locations & (1u << l.location)) {
-      d.attributes[attribute_count++] = {
-          l.location, kDummyBinding,
-          l.is_uint ? VK_FORMAT_R32G32B32A32_UINT : VK_FORMAT_R32G32B32A32_SFLOAT, 0};
-    }
-  }
+  guest::ForEachLocation(key.dummy_locations, [&](const InputLocation& l) {
+    d.attributes[attribute_count++] = {
+        l.location, kDummyBinding,
+        l.is_uint ? VK_FORMAT_R32G32B32A32_UINT : VK_FORMAT_R32G32B32A32_SFLOAT, 0};
+  });
   d.vertex_input.vertexBindingDescriptionCount = binding_count;
   d.vertex_input.pVertexBindingDescriptions = d.bindings;
   d.vertex_input.vertexAttributeDescriptionCount = attribute_count;
@@ -497,7 +494,8 @@ VkPipeline CreateShaderLibrary(VkShaderStageFlagBits stage, VkShaderModule modul
   }
   const VkPipelineDynamicStateCreateInfo dynamic = DynamicInfo(kFragmentDynamic);
   info.pDepthStencilState = &d.depth_stencil;
-  info.pMultisampleState = &d.multisample;
+  // No multisample state: one given here must match the output library's, and this library serves
+  // every sample count. Without sample shading it may be left out.
   info.pDynamicState = &dynamic;
   return CreateLibrary(VK_GRAPHICS_PIPELINE_LIBRARY_FRAGMENT_SHADER_BIT_EXT, info);
 }

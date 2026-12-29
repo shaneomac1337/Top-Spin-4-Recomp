@@ -37,7 +37,7 @@ struct OutputPart {
   uint32_t blend_control;
   uint32_t color_mask;
   // The sample count and alpha-to-coverage (PipelineKey::multisample). The fragment-shader
-  // libraries stay single-sample: without sample shading the output library's count rules.
+  // libraries carry no sample count: without sample shading the output library's rules.
   uint32_t multisample;
 };
 

@@ -59,6 +59,17 @@ TEST_CASE("declaration types and input locations") {
   CHECK(FindLocation(12, 0) == nullptr);
 }
 
+TEST_CASE("a location two inputs share is visited once") {
+  uint32_t visits = 0;
+  uint32_t visited = 0;
+  ForEachLocation(1u << 15 | 1u << 1, [&](const InputLocation& l) {
+    ++visits;
+    visited |= 1u << l.location;
+  });
+  CHECK(visits == 2);
+  CHECK(visited == (1u << 15 | 1u << 1));
+}
+
 TEST_CASE("render target formats") {
   CHECK(ColorTargetFormat(0) == VK_FORMAT_R8G8B8A8_UNORM);
   CHECK(ColorTargetFormat(14) == VK_FORMAT_R32_SFLOAT);

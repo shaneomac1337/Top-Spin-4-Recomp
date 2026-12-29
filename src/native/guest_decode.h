@@ -121,6 +121,19 @@ constexpr InputLocation kInputLocations[] = {
     {3, 4, 22, true},   // NORMAL4
 };
 
+// Calls visit once for each location in the mask: two inputs share location 15, and a pipeline
+// may describe a location only once.
+template <typename Visit>
+constexpr void ForEachLocation(uint32_t locations, Visit&& visit) {
+  for (const InputLocation& l : kInputLocations) {
+    const uint32_t bit = 1u << l.location;
+    if (locations & bit) {
+      locations &= ~bit;
+      visit(l);
+    }
+  }
+}
+
 struct DeclType {
   uint32_t type;
   VkFormat float_format;

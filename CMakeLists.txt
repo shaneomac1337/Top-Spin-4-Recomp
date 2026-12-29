@@ -1,7 +1,7 @@
 # Top Spin 4 Recomp. SDK boilerplate lives in cmake/rexglue.cmake.
 
 cmake_minimum_required(VERSION 3.25)
-project(topspin4 VERSION 1.0.3 LANGUAGES C CXX)
+project(topspin4 VERSION 1.0.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -199,6 +199,7 @@ if(TOPSPIN4_BUILD_TESTS AND REXSDK_DIR)
         tests/native/test_arena_pair.cpp
         tests/native/test_clear_plan.cpp
         tests/native/test_depth_staging.cpp
+        tests/native/test_descriptor_slots.cpp
         tests/native/test_debug_labels.cpp
         tests/native/test_draw_skips.cpp
         tests/native/test_fault_finder.cpp
@@ -223,6 +224,7 @@ if(TOPSPIN4_BUILD_TESTS AND REXSDK_DIR)
         tests/native/test_texture_decode.cpp
         tests/native/test_texture_formats.cpp
         tests/native/test_texture_layout.cpp
+        tests/native/test_texture_wait.cpp
         tests/native/test_thread_budget.cpp
         tests/native/test_write_watch.cpp
         src/settings/settings_cvars.cpp
