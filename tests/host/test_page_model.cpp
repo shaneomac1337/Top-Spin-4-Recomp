@@ -43,7 +43,8 @@ TEST_CASE("The page lists the Graphics settings in registry order with labels, v
   CHECK(rows[4].label == "Sharpening");
   CHECK(rows[4].value_label == "Off");
   CHECK(rows[5].label == "Aspect ratio");
-  CHECK(rows[5].value_label == "16:9");
+  CHECK(rows[5].value_label == "Auto");
+  CHECK(rows[5].choices.size() == 2);  // Auto, 16:9
   CHECK(rows[6].label == "Fix original glitches");
   CHECK(rows[7].label == "60 fps cutscenes");
   CHECK(rows[7].value_label == "Off");

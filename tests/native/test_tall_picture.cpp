@@ -24,7 +24,7 @@ TEST_CASE("the picture follows a window between 16:9 and 16:10, only with the se
 
 TEST_CASE("a 16:10 picture's output fills a 16:10 window") {
   using namespace image_quality;
-  const Settings tall = ParseSettings({.resolution_scale = "auto", .aspect_ratio = "16:10"});
+  const Settings tall = ParseSettings({.resolution_scale = "auto", .aspect_ratio = "auto"});
   Plan plan = MakePlan(tall, 1920, 1200, {});
   CHECK(plan.scale == 2);
   CHECK(plan.output.output_width == 1920);
@@ -34,8 +34,8 @@ TEST_CASE("a 16:10 picture's output fills a 16:10 window") {
   CHECK(plan.scale == 1);
   CHECK(plan.output.output_height == 720);
   CHECK(plan.shape == PictureShape{16, 10});
-  // Off, as before.
-  plan = MakePlan(ParseSettings({.resolution_scale = "auto"}), 1920, 1200, {});
+  // Set to 16:9: the game's own shape.
+  plan = MakePlan(ParseSettings({.resolution_scale = "auto", .aspect_ratio = "16:9"}), 1920, 1200, {});
   CHECK(plan.output.output_height == 1080);
   CHECK(plan.shape == PictureShape{16, 9});
 }

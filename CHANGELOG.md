@@ -6,7 +6,7 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ### Added
 
-- A 16:10 picture for screens such as 1920x1200: the new Graphics setting **Aspect ratio** (16:9 by default). At 16:10 the game fills the screen and shows more of the court above and below, with nothing stretched, instead of a black bar above and below. Movies stay 16:9. Screens between 16:9 and 16:10 are filled too; taller ones keep smaller bars. Native only.
+- The game fills 16:10 screens such as 1920x1200: you see more of the court above and below, with nothing stretched, instead of a black bar above and below. Movies stay 16:9. Screens between 16:9 and 16:10 are filled too; taller ones keep smaller bars. The new Graphics setting **Aspect ratio** is Auto by default; 16:9 brings back the original picture. Native only.
 
 ### Changed
 

@@ -98,9 +98,9 @@ the top image is a 200 % detail of the one below, every pixel drawn as a 2x2 blo
 
 ### 16:10 screens
 
-The game is 16:9, so a 16:10 screen (1920x1200, a Steam Deck) shows it with a black bar above and
-below. Set Aspect ratio to 16:10 and the picture fills the screen: you see more of the court above
-and below, and nothing is stretched. Movies keep their bars. It's off by default.
+The game is 16:9. On a 16:10 screen (1920x1200, a Steam Deck) the picture fills the screen: you
+see more of the court above and below, and nothing is stretched. Movies keep their black bars. Set
+Aspect ratio to 16:9 for the original picture with a bar above and below.
 
 ### 60 fps cutscenes
 

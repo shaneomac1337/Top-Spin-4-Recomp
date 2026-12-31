@@ -204,9 +204,9 @@ inline const std::vector<Setting>& PlayerSettings() {
        "Sharpening: off, or CAS (contrast-adaptive sharpening) of the final image at low, "
        "medium or high strength",
        Section::kGraphics, "Sharpening", 50},
-      {"ts4_aspect_ratio", Setting::Kind::kChoice, "16:9", {"16:9", "16:10"},
-       "Aspect ratio (Native renderer): 16:9 (the game's own, with black bars on other screens), "
-       "or 16:10, which fills a 16:10 screen with more of the court above and below",
+      {"ts4_aspect_ratio", Setting::Kind::kChoice, "auto", {"auto", "16:9"},
+       "Aspect ratio (Native renderer): auto, which fills a screen of up to 16:10 with more of the "
+       "court above and below, or 16:9, the game's own shape with black bars on other screens",
        Section::kGraphics, "Aspect ratio", 55, Setting::Renderers::kNativeOnly},
       {"ts4_fix_glitches", Setting::Kind::kBool, "true", {},
        "Fix original glitches: glitches the original game has too, fixed (the white flash "

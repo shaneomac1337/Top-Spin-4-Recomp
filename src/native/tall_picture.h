@@ -1,4 +1,5 @@
-// A 16:10 picture (ts4_aspect_ratio, the Graphics setting "Aspect ratio"; 16:9 by default).
+// A 16:10 picture (ts4_aspect_ratio, the Graphics setting "Aspect ratio": Auto
+// by default; 16:9 turns it off).
 //
 // The game draws 16:9 at 1280x720 and knows no other shape. On a window taller than 16:9 Native
 // shows more of the scene above and below instead of black bars, up to 16:10, without changing

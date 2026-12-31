@@ -49,7 +49,7 @@ struct SettingValues {
   std::string_view msaa = "original";                   // original, 4, 8
   std::string_view anisotropic_filtering = "original";  // original, 4, 8, 16
   std::string_view sharpening = "off";                  // off, low, medium, high
-  std::string_view aspect_ratio = "16:9";               // 16:9, 16:10
+  std::string_view aspect_ratio = "auto";               // auto, 16:9
 };
 
 // The values each setting allows, as settings/registry.h lists them (a test ties the two).
@@ -57,7 +57,7 @@ inline constexpr std::string_view kResolutionScaleChoices[] = {"1", "auto", "2",
 inline constexpr std::string_view kMsaaChoices[] = {"original", "4", "8"};
 inline constexpr std::string_view kAnisotropicFilteringChoices[] = {"original", "4", "8", "16"};
 inline constexpr std::string_view kSharpeningChoices[] = {"off", "low", "medium", "high"};
-inline constexpr std::string_view kAspectRatioChoices[] = {"16:9", "16:10"};
+inline constexpr std::string_view kAspectRatioChoices[] = {"auto", "16:9"};
 
 // Each image setting in one place: the cvar and settings key, the values it allows and whether
 // only Native applies it. The order is SettingValues'. A test ties the table to
@@ -105,7 +105,7 @@ constexpr Settings ParseSettings(const SettingValues& values) {
   for (uint32_t i = 0; i < 4; ++i) {
     if (values.sharpening == kSharpeningChoices[i]) settings.sharpening = Sharpening(i);
   }
-  settings.tall_picture = values.aspect_ratio == "16:10";
+  settings.tall_picture = values.aspect_ratio != "16:9";
   return settings;
 }
 
