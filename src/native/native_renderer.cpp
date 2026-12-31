@@ -54,6 +54,7 @@
 #include "native/rect_list.h"
 #include "native/renderer_fallback.h"
 #include "native/session_health.h"
+#include "native/tall_picture.h"
 #include "crash_report.h"
 #include "module_shaders.h"
 #include "native/gpu_failure.h"
@@ -149,6 +150,7 @@ REXCVAR_DECLARE(std::string, ts4_resolution_scale);
 REXCVAR_DECLARE(std::string, ts4_msaa);
 REXCVAR_DECLARE(std::string, ts4_anisotropic_filtering);
 REXCVAR_DECLARE(std::string, ts4_sharpening);
+REXCVAR_DECLARE(std::string, ts4_aspect_ratio);
 REXCVAR_DEFINE_INT32(ts4_native_color_mode, 0, "TopSpin4",
                      "Native's colour curve for Xenos gamma: 0 = Original (the Xbox 360's "
                      "piecewise-linear curve, as Xenia), 1 = Natural (sRGB; an Enhancement)")
@@ -172,6 +174,9 @@ namespace topspin4::native {
 
 // The window size SetWindowSize last gave, width in the high half; 0 before the first.
 std::atomic<uint64_t> g_window_size{0};
+
+// PictureHeightScale, set as each frame begins.
+std::atomic<float> g_picture_height_scale{1.0f};
 
 namespace {
 
@@ -440,6 +445,11 @@ struct State {
     VkDeviceAddress address = 0;
   };
   ReusedBlock vertex_constants, pixel_constants;
+  // A 16:10 picture (tall_picture.h): the vertices of the indexed draw being prepared (0 for
+  // other draws), the scale it got, and whether any frame was taller than 16:9.
+  uint32_t layer_first_vertex = 0, layer_vertices = 0;
+  float draw_height_scale = 1.0f;
+  bool tall_seen = false;
   SharedConstants last_shared = {};
   VkDeviceAddress shared_address = 0;
   PushConstants last_push = {};
@@ -555,7 +565,8 @@ void PublishImageSettings(std::string_view changed) {
   const std::string msaa = REXCVAR_GET(ts4_msaa);
   const std::string filtering = REXCVAR_GET(ts4_anisotropic_filtering);
   const std::string sharpening = REXCVAR_GET(ts4_sharpening);
-  const image_quality::SettingValues values = {scale, msaa, filtering, sharpening};
+  const std::string aspect_ratio = REXCVAR_GET(ts4_aspect_ratio);
+  const image_quality::SettingValues values = {scale, msaa, filtering, sharpening, aspect_ratio};
   for (std::string_view name : image_quality::IgnoredSettings(values)) {
     if (changed.empty() || name == changed) {
       REXLOG_WARN("image quality: {} '{}' is not a value it allows; ignored, using the default",
@@ -1190,7 +1201,15 @@ void ApplyResolutionScale() {
 // logged here; the multisampled targets are made again with the new count as draws use them.
 void TakeImagePlan() {
   const uint32_t msaa_before = g.plan.msaa;
+  const PictureShape shape_before = g.plan.shape;
   g.plan = MakeImagePlan();
+  if (!(g.plan.shape == shape_before)) {
+    const float height_scale = tall_picture::HeightScale(g.plan.shape);
+    g_picture_height_scale.store(height_scale, std::memory_order_relaxed);
+    g.tall_seen = g.tall_seen || height_scale < 1.0f;
+    REXLOG_INFO("image quality: picture shape {}:{} at frame {}, height scale {:.3f}",
+                g.plan.shape.width, g.plan.shape.height, g.frame, height_scale);
+  }
   if (g.plan.msaa != msaa_before) {
     g.msaa_fallback_logged = 0;  // a new setting's fallback is logged again (8x -> 4x -> 8x)
     REXLOG_INFO("image quality: MSAA {} -> {} at frame {}",
@@ -1677,6 +1696,42 @@ ClipTransform DrawClipTransform(const uint8_t* d3d) {
       float(g.active_color->guest_height), half_pixel);
 }
 
+// The vertical scale of a draw into the picture (tall_picture.h); 1 for the game's 16:9.
+float DrawHeightScale(const uint8_t* d3d) {
+  const float height_scale = g_picture_height_scale.load(std::memory_order_relaxed);
+  if (height_scale >= 1.0f || (ReadReg(d3d, PA_CL_VTE_CNTL) & 0xF) != 0xF ||
+      !tall_picture::IsPictureViewport(ReadRegFloat(d3d, PA_CL_VPORT_XSCALE),
+                                       ReadRegFloat(d3d, PA_CL_VPORT_XOFFSET),
+                                       ReadRegFloat(d3d, PA_CL_VPORT_YSCALE),
+                                       ReadRegFloat(d3d, PA_CL_VPORT_YOFFSET))) {
+    return 1.0f;
+  }
+  const uint64_t shader = shader_library::Hash(LoadBE32(d3d + kDeviceVertexShader));
+  if (tall_picture::Contains(tall_picture::kFullScreenVertexShaders, shader)) return 1.0f;
+  // Backgrounds and fades are a few vertices: float3 positions at the start of stream 0.
+  constexpr uint32_t kMaxLayerVertices = 64;
+  const uint32_t stride = g.stream_strides[0];
+  if (!g.layer_vertices || g.layer_vertices > kMaxLayerVertices || stride < 12 ||
+      !tall_picture::Contains(tall_picture::kLayerVertexShaders, shader)) {
+    return height_scale;
+  }
+  const uint32_t fetch = LoadBE32(d3d + kDeviceStreamFetch) & ~3u;
+  if (!fetch) return height_scale;
+  float world[16], view_projection[16];
+  for (uint32_t i = 0; i < 16; ++i) {
+    world[i] = LoadBEFloat(d3d + kDeviceVertexConstants + 177 * 16 + i * 4);
+    view_projection[i] = LoadBEFloat(d3d + kDeviceVertexConstants + 181 * 16 + i * 4);
+  }
+  const uint8_t* vertices = TranslatePhysical(fetch + g.layer_first_vertex * stride);
+  tall_picture::Extent extent;
+  for (uint32_t v = 0; v < g.layer_vertices; ++v) {
+    const uint8_t* p = vertices + v * stride;
+    const float position[3] = {LoadBEFloat(p), LoadBEFloat(p + 4), LoadBEFloat(p + 8)};
+    extent.Add(position, world, view_projection);
+  }
+  return tall_picture::LayerScale(extent, height_scale);
+}
+
 void SetDynamicState(const uint8_t* d3d, VkCommandBuffer cb) {
   const auto& dfn = *g_vk.dfn;
   const ClipTransform clip = DrawClipTransform(d3d);
@@ -1727,6 +1782,10 @@ void SetDynamicState(const uint8_t* d3d, VkCommandBuffer cb) {
     top = std::max(top, int32_t((window_tl >> 16) & 0x7FFF));
     right = std::min(right, int32_t(window_br & 0x7FFF));
     bottom = std::min(bottom, int32_t((window_br >> 16) & 0x7FFF));
+  }
+  if (g.draw_height_scale < 1.0f) {
+    top = tall_picture::ScissorRow(top, g.draw_height_scale, false);
+    bottom = tall_picture::ScissorRow(bottom, g.draw_height_scale, true);
   }
   const int32_t s = int32_t(g.active_color->scale);
   left = std::min<int32_t>(left * s, int32_t(g.active_color->width));
@@ -1913,7 +1972,8 @@ bool UploadConstants(const uint8_t* d3d, uint32_t swapped_texcoords, uint32_t fe
   shared->half_pixel_offset[0] = clip.offset[0];
   shared->half_pixel_offset[1] = clip.offset[1];
   shared->ndc_scale[0] = clip.ndc_scale[0];
-  shared->ndc_scale[1] = clip.ndc_scale[1];
+  g.draw_height_scale = DrawHeightScale(d3d);
+  shared->ndc_scale[1] = clip.ndc_scale[1] * g.draw_height_scale;
   if (g.shared_address && REXCVAR_GET(ts4_native_reuse_constants) &&
       std::memcmp(&g.last_shared, shared, sizeof(*shared)) == 0) {
     push.shared_constants = g.shared_address;
@@ -2219,6 +2279,8 @@ void SetWindowSize(uint32_t width, uint32_t height) {
   }
 }
 
+float PictureHeightScale() { return g_picture_height_scale.load(std::memory_order_relaxed); }
+
 bool PrepareRequested() { return pipelines::PrepareMode(); }
 
 void PreparePipelinesAndExit() {
@@ -2286,7 +2348,7 @@ struct Enhancement {
   const char* name;
   bool (*on)();
 };
-constexpr std::array<Enhancement, 5> kEnhancements = {{
+constexpr std::array<Enhancement, 6> kEnhancements = {{
     // Both renderers' (ApplyImageSettings). Filtering counts as on when the setting forced it or
     // --anisotropic_override was given directly, which both renderers follow over the setting,
     // at any point this session (NoteFiltering).
@@ -2296,6 +2358,7 @@ constexpr std::array<Enhancement, 5> kEnhancements = {{
      [] { return g.device != nullptr && g.colour == ColourMode::kNatural; }},
     {"ts4_resolution_scale", [] { return g.device != nullptr && g.scaled; }},
     {"ts4_msaa", [] { return g.device != nullptr && g.msaa_raised; }},
+    {"ts4_aspect_ratio", [] { return g.device != nullptr && g.tall_seen; }},
 }};
 
 std::string ReportJson() {
@@ -3366,12 +3429,15 @@ void OnDrawIndexed(const uint8_t* base, uint32_t device, uint32_t primitive,
 
   uint32_t strides[kMaxStreams];
   std::memcpy(strides, g.stream_strides, sizeof(strides));
+  const uint32_t first_vertex = uint32_t(int32_t(min_index) + base_vertex);
+  const uint32_t vertex_count = max_index - min_index + 1;
+  g.layer_first_vertex = first_vertex;
+  g.layer_vertices = vertex_count;
   const VertexLayout* layout = PrepareDraw(base, d3d, topology, strides);
+  g.layer_vertices = 0;
   if (!layout) {
     return;
   }
-  const uint32_t first_vertex = uint32_t(int32_t(min_index) + base_vertex);
-  const uint32_t vertex_count = max_index - min_index + 1;
   if (const int stream = BindStreams(d3d, *layout, strides, first_vertex, vertex_count);
       stream >= 0) {
     static uint32_t logged = 0;
@@ -3852,6 +3918,8 @@ void OnPresent(const uint8_t* base, uint32_t device, uint32_t front_buffer) {
   frame.image_view = uint64_t(reinterpret_cast<uintptr_t>(slot.view));
   frame.width = slot.width;
   frame.height = slot.height;
+  frame.display_width = g.plan.shape.width;
+  frame.display_height = g.plan.shape.height;
   frame.sequence = swap;  // the GPU shows it at the swap with this number (swap_choice.h)
   rex::system::external_frame::Publish(frame);
   LogHitch();

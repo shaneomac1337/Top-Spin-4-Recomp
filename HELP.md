@@ -29,7 +29,7 @@ Every setting is in the Launcher's **Settings**, one tab per section, so you can
 
 To quit, choose **EXIT TO DESKTOP** in the main menu, or close the window.
 
-A fresh install starts on the **Default** Graphics preset: Resolution scale Auto, 16x anisotropic filtering, and the original game's loading-screen flash fixed. **Original** sets the image settings back to the Xbox 360 game's own look, and **Enhanced** adds 4x MSAA. **60 fps cutscenes** (off by default) plays the match intro, replays and changeovers at 60 fps instead of 30, at their original speed.
+A fresh install starts on the **Default** Graphics preset: Resolution scale Auto, 16x anisotropic filtering, and the original game's loading-screen flash fixed. **Original** sets the image settings back to the Xbox 360 game's own look, and **Enhanced** adds 4x MSAA. **Aspect ratio** 16:10 (16:9 by default) fills a 16:10 screen, such as 1920x1200, with more of the court above and below instead of black bars; movies keep their bars. **60 fps cutscenes** (off by default) plays the match intro, replays and changeovers at 60 fps instead of 30, at their original speed.
 
 In either Settings page, press A (or Enter) on a row to change it. To remap a key or button, press A on its row, then the key or button to use; Esc or B cancels. Changes are saved at once to the Settings file in the game folder (`userdata`), so the Launcher and the game show the same values.
 

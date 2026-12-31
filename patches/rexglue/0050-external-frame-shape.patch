@@ -1,0 +1,29 @@
+diff --git a/include/rex/system/external_frame.h b/include/rex/system/external_frame.h
+index 9c17165c..192a42cb 100644
+--- a/include/rex/system/external_frame.h
++++ b/include/rex/system/external_frame.h
+@@ -21,6 +21,9 @@ struct Frame {
+   uint64_t image_view = 0;
+   uint32_t width = 0;
+   uint32_t height = 0;
++  // The shape to show it in, as width : height; 0 for the guest video mode's.
++  uint32_t display_width = 0;
++  uint32_t display_height = 0;
+   // GuestSwapCount at the Present that made it: the swap that belongs to it has that number
+   // (TakeForSwap, swap_choice.h).
+   uint64_t sequence = 0;
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index 19fef8be..9fbb394e 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -2467,6 +2467,10 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontb
+   kernel::xboxkrnl::VdQueryVideoMode(&video_mode);
+   uint32_t display_width = std::max(uint32_t(1), uint32_t(video_mode.display_width));
+   uint32_t display_height = std::max(uint32_t(1), uint32_t(video_mode.display_height));
++  if (external_frame.image_view && external_frame.display_width && external_frame.display_height) {
++    display_width = external_frame.display_width;
++    display_height = external_frame.display_height;
++  }
+ 
+   presenter->RefreshGuestOutput(
+       guest_output_width, guest_output_height, display_width, display_height,

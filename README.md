@@ -96,6 +96,12 @@ Original is the console's 1280x720 picture from the Classic renderer, scaled up 
 down to the window, 8x MSAA, 16x anisotropic filtering and CAS sharpening High. In each pair
 the top image is a 200 % detail of the one below, every pixel drawn as a 2x2 block.</sub>
 
+### 16:10 screens
+
+The game is 16:9, so a 16:10 screen (1920x1200, a Steam Deck) shows it with a black bar above and
+below. Set Aspect ratio to 16:10 and the picture fills the screen: you see more of the court above
+and below, and nothing is stretched. Movies keep their bars. It's off by default.
+
 ### 60 fps cutscenes
 
 On the Xbox 360 the match intro, the close-ups between points, replays and changeovers run at

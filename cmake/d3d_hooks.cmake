@@ -78,9 +78,10 @@ endforeach()
 
 # The sink both sides link (src/d3d/sink.h); it sits next to the exe, as the Module DLLs do.
 # It also carries the main menu rows' sink (src/settings/main_menu_sink.h), the load flash fix's
-# (src/load_flash.h) and 60 fps cutaways' (src/cutaway_rate.h).
+# (src/load_flash.h), 60 fps cutaways' (src/cutaway_rate.h) and the 16:10 picture's culling
+# (src/tall_culling.h).
 add_library(topspin4_d3d_sink SHARED src/d3d/sink.cpp src/settings/main_menu_sink.cpp
-    src/load_flash_sink.cpp src/cutaway_rate_sink.cpp)
+    src/load_flash_sink.cpp src/cutaway_rate_sink.cpp src/tall_culling_sink.cpp)
 target_compile_definitions(topspin4_d3d_sink PRIVATE TOPSPIN4_D3D_SINK_BUILD)
 target_include_directories(topspin4_d3d_sink PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src" "${TOPSPIN4_D3D_GENERATED}")
@@ -110,6 +111,8 @@ if(TARGET topspin4_Swing_DLL)
     target_sources(topspin4_Swing_DLL PRIVATE src/thumbnail_readback_hook.cpp)
     # 60 fps cutaways (src/cutaway_rate.h).
     target_sources(topspin4_Swing_DLL PRIVATE src/cutaway_rate_hooks.cpp)
+    # The 16:10 picture's culling (src/tall_culling.h).
+    target_sources(topspin4_Swing_DLL PRIVATE src/tall_culling_hooks.cpp)
     # The file read race (src/file_reads.h).
     target_sources(topspin4_Swing_DLL PRIVATE src/file_reads_hooks.cpp)
 endif()

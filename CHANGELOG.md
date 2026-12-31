@@ -4,6 +4,10 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+
+- A 16:10 picture for screens such as 1920x1200: the new Graphics setting **Aspect ratio** (16:9 by default). At 16:10 the game fills the screen and shows more of the court above and below, with nothing stretched, instead of a black bar above and below. Movies stay 16:9. Screens between 16:9 and 16:10 are filled too; taller ones keep smaller bars. Native only.
+
 ### Changed
 
 - Slightly less work for the graphics card with MSAA on. The game reads the finished picture twice in a row, and its edges were smoothed again the second time. On an RX 7900 XT at 2x Resolution scale with 4x MSAA this saves about 0.04 ms a frame, 2 to 3 %. Not tested on integrated graphics.

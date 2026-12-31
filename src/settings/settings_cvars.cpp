@@ -33,6 +33,11 @@ REXCVAR_DEFINE_STRING(ts4_sharpening, "off", "TopSpin4",
                       "Sharpening (CAS): off, low, medium or high")
     .lifecycle(rex::cvar::Lifecycle::kHotReload);
 
+REXCVAR_DEFINE_STRING(ts4_aspect_ratio, "16:9", "TopSpin4",
+                      "Aspect ratio (Native renderer): 16:9 (the game's own), or 16:10 to fill a "
+                      "screen of up to that shape with more of the scene above and below")
+    .lifecycle(rex::cvar::Lifecycle::kHotReload);
+
 // Fixes of the original game's own glitches (load_flash.h), on by default (ADR-0011); off keeps
 // the original bugs.
 REXCVAR_DEFINE_BOOL(ts4_fix_glitches, true, "TopSpin4",

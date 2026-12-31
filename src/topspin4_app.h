@@ -24,6 +24,7 @@
 #include "fault_log.h"
 #include "frame_dumps.h"
 #include "cutaway_rate.h"
+#include "tall_culling.h"
 #include "load_flash.h"
 #include "module_shaders.h"
 #include "native/native_renderer.h"
@@ -306,6 +307,7 @@ class TopSpin4App : public rex::ReXApp {
     topspin4::d3d::InstallHost(runtime()->cache_root());
     topspin4::load_flash::InstallHost();
     topspin4::cutaway_rate::InstallHost();
+    topspin4::tall_culling::InstallHost();
     topspin4::frame_dumps::SetSessionEnd([]() -> std::string {
       topspin4::d3d::OnSessionEnd();
       return "\"renderer\": " + topspin4::native::ReportJson() + ",\n " +

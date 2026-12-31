@@ -40,6 +40,7 @@ struct Settings {
   // 0 = Original (the game's own filtering); else the level forced on linear, mipmapped fetches.
   uint32_t anisotropic_filtering = 0;
   Sharpening sharpening = Sharpening::kOff;
+  bool tall_picture = false;  // up to 16:10 on a window taller than 16:9 (tall_picture.h)
 };
 
 // The player settings' values (settings/registry.h), as their cvars hold them.
@@ -48,6 +49,7 @@ struct SettingValues {
   std::string_view msaa = "original";                   // original, 4, 8
   std::string_view anisotropic_filtering = "original";  // original, 4, 8, 16
   std::string_view sharpening = "off";                  // off, low, medium, high
+  std::string_view aspect_ratio = "16:9";               // 16:9, 16:10
 };
 
 // The values each setting allows, as settings/registry.h lists them (a test ties the two).
@@ -55,6 +57,7 @@ inline constexpr std::string_view kResolutionScaleChoices[] = {"1", "auto", "2",
 inline constexpr std::string_view kMsaaChoices[] = {"original", "4", "8"};
 inline constexpr std::string_view kAnisotropicFilteringChoices[] = {"original", "4", "8", "16"};
 inline constexpr std::string_view kSharpeningChoices[] = {"off", "low", "medium", "high"};
+inline constexpr std::string_view kAspectRatioChoices[] = {"16:9", "16:10"};
 
 // Each image setting in one place: the cvar and settings key, the values it allows and whether
 // only Native applies it. The order is SettingValues'. A test ties the table to
@@ -70,6 +73,7 @@ inline constexpr SettingInfo kSettings[] = {
     {"ts4_msaa", kMsaaChoices, true},
     {"ts4_anisotropic_filtering", kAnisotropicFilteringChoices, false},
     {"ts4_sharpening", kSharpeningChoices, false},
+    {"ts4_aspect_ratio", kAspectRatioChoices, true},
 };
 
 // "Nx" for a level above 0 (a scale, a sample count or a filtering level); else none ("original",
@@ -101,6 +105,7 @@ constexpr Settings ParseSettings(const SettingValues& values) {
   for (uint32_t i = 0; i < 4; ++i) {
     if (values.sharpening == kSharpeningChoices[i]) settings.sharpening = Sharpening(i);
   }
+  settings.tall_picture = values.aspect_ratio == "16:10";
   return settings;
 }
 
@@ -108,7 +113,8 @@ constexpr Settings ParseSettings(const SettingValues& values) {
 // `set`), by cvar name: ParseSettings gives them their default, and the log says so.
 inline std::vector<std::string_view> IgnoredSettings(const SettingValues& values) {
   const std::string_view given[] = {values.resolution_scale, values.msaa,
-                                    values.anisotropic_filtering, values.sharpening};
+                                    values.anisotropic_filtering, values.sharpening,
+                                    values.aspect_ratio};
   static_assert(std::size(given) == std::size(kSettings));
   std::vector<std::string_view> ignored;
   for (size_t i = 0; i < std::size(kSettings); ++i) {
@@ -170,6 +176,7 @@ struct Plan {
   uint32_t scale = 1;  // the Resolution scale every render target draws at
   bool clamped = false;  // the setting asked for more than the device's image size holds
   guest::OutputPlan output;
+  guest::PictureShape shape;  // the shape the frame is shown in
   // The global texture sharpness bias (negative is sharper), added to each fetch's own.
   float lod_bias = 0.0f;
   float max_lod_bias = 2.0f;  // the device's limit on a sampler's total bias
@@ -281,7 +288,10 @@ inline Plan MakePlan(const Settings& settings, uint32_t window_width, uint32_t w
   const uint32_t fits = std::max(device.max_image_size / kLargestTargetSide, 1u);
   plan.scale = std::min(requested, fits);
   plan.clamped = plan.scale < requested;
-  plan.output = guest::PlanOutput(plan.scale, window_width, window_height);
+  // Resolution scale Auto goes by the 16:9 area even for a taller picture: that has the same
+  // width, and a 1280x800 handheld stays at 1x.
+  plan.shape = guest::ShapeFor(settings.tall_picture, window_width, window_height);
+  plan.output = guest::PlanOutput(plan.scale, window_width, window_height, plan.shape);
   // Above 1x, when the presenter still scales the frame up, textures are sharpened by as much
   // (the vendors' upscaler rule without its temporal term); a frame drawn at or above the window
   // is supersampled, which sharpens them already. At 1x the bias is 0 whatever the window, so the
