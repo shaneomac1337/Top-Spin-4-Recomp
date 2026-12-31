@@ -362,6 +362,8 @@ struct RenderTarget {
   VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
   // An MSAA target's single-sample twin, which resolves copy from (SingleSample).
   std::unique_ptr<RenderTarget> single;
+  // Whether the twin still holds this target's contents: nothing wrote to the target since.
+  bool single_current = false;
   // g.write_serial when a pass last began with this target attached (it may have written it).
   uint64_t writes = 0;
   // A depth target's EDRAM tiles (guest::DepthEdramRange); empty for colour.
@@ -1472,7 +1474,8 @@ RenderTarget* CurrentDepthTarget(const uint8_t* d3d, uint32_t width, uint32_t he
 
 // A target to copy from: the target itself at 1x; for an MSAA target, its single-sample twin
 // with the samples resolved into it now (colour averaged, depth and stencil from sample 0,
-// as the Xenos resolve does). Ends any rendering in progress.
+// as the Xenos resolve does). Ends any rendering in progress. The game resolves the scene's
+// colour twice in a row, to two textures; the second time the twin still holds it.
 RenderTarget& SingleSample(RenderTarget& target) {
   if (target.samples == VK_SAMPLE_COUNT_1_BIT) {
     return target;
@@ -1516,6 +1519,9 @@ RenderTarget& SingleSample(RenderTarget& target) {
     target.single = std::move(twin);
   }
   RenderTarget& twin = *target.single;
+  if (target.single_current) {
+    return twin;
+  }
   const VkImageLayout attachment = target.is_depth
                                        ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
                                        : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -1544,6 +1550,7 @@ RenderTarget& SingleSample(RenderTarget& target) {
   }
   g_vk.dfn->vkCmdBeginRendering(g.slot->main_cb, &rendering);
   g_vk.dfn->vkCmdEndRendering(g.slot->main_cb);
+  target.single_current = true;
   return twin;
 }
 
@@ -1635,8 +1642,10 @@ bool EnsureRendering(const uint8_t* d3d, bool need_depth, const PassClears* clea
               PassName({color->width, color->height, color->format, gamma, depth != nullptr}));
   }
   g_vk.dfn->vkCmdBeginRendering(g.slot->main_cb, &rendering_info);
+  color->single_current = false;
   if (depth) {
     depth->writes = ++g.write_serial;
+    depth->single_current = false;
   }
   g.rendering = true;
   g.active_color = color;
@@ -2715,6 +2724,7 @@ void OnResolve(const uint8_t* base, uint32_t device, uint32_t flags, uint32_t de
       const VkImageSubresourceRange range = vk_util::InitializeSubresourceRange();
       g_vk.dfn->vkCmdClearColorImage(cb, color->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                                      &value, 1, &range);
+      color->single_current = false;
     }
   }
   if ((copy_control >> 9) & 1) {
@@ -2729,6 +2739,7 @@ void OnResolve(const uint8_t* base, uint32_t device, uint32_t flags, uint32_t de
       g_vk.vkCmdClearDepthStencilImage(cb, depth.image,
                                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &value, 1,
                                             &range);
+      depth.single_current = false;
     }
   }
 }

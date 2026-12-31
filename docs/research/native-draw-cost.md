@@ -93,3 +93,16 @@ although the game presented them on time and well within the hold; no GPU alloca
 With no injected layers they did not occur, so they come from the overlay hooks (RTSS's present
 hook among them), not the game. `VK_LOADER_LAYERS_DISABLE` and `DISABLE_VULKAN_OBS_CAPTURE=1`
 remove the layers for one run.
+
+## 2026-12-31: resolves in cutscenes on integrated graphics (issue #25)
+
+An Arc iGPU (0x7D55) at 2x and 4x MSAA holds 60 in play and drops to 52-60 in cutscenes. Measured
+on the RX 7900 XT with `--ts4_native_gpu_timer_csv` in the scripted match, same settings: play
+1.39 ms, cutscenes 1.9 ms (1x without MSAA: 0.85 and 1.04 ms). About 37 % of a cutscene frame is
+resolves.
+
+- The scene's colour is resolved twice in a row; the second now reuses the single-sample twin
+  (`single_current`): 0.074 to 0.036 ms.
+- Not done: copying depth straight to its R32 texture instead of through the staging buffer saved
+  0.075 ms a cutscene frame, but needs `VK_KHR_maintenance8`, which Intel's Windows driver did not
+  list as of 101.9150.
