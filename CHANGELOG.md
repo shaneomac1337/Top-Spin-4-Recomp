@@ -4,6 +4,10 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Changed
+
+- Slightly less work for the graphics card with MSAA on. The game reads the finished picture twice in a row, and its edges were smoothed again the second time. On an RX 7900 XT at 2x Resolution scale with 4x MSAA this saves about 0.04 ms a frame, 2 to 3 %. Not tested on integrated graphics.
+
 ## [1.0.4] - 2026-12-30
 
 ### Fixed
