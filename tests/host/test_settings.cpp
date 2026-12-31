@@ -250,11 +250,12 @@ TEST_CASE("A number written without quotes is accepted where the setting's value
   CHECK(typo.report.warnings.size() == 3);
 }
 
-TEST_CASE("Resolution scale and MSAA are Native only; every other setting is available on both") {
+TEST_CASE("Resolution scale, MSAA and Aspect ratio are Native only; the rest are on both") {
   for (const Setting& setting : PlayerSettings()) {
     CAPTURE(setting.key);
     CHECK(setting.AvailableOn(kRendererNative));
-    const bool native_only = setting.key == "ts4_resolution_scale" || setting.key == "ts4_msaa";
+    const bool native_only = setting.key == "ts4_resolution_scale" || setting.key == "ts4_msaa" ||
+                             setting.key == "ts4_aspect_ratio";
     CHECK(setting.AvailableOn(kRendererClassic) == !native_only);
   }
   CHECK(FindSetting("ts4_anisotropic_filtering")->AvailableOn(kRendererClassic));
@@ -626,7 +627,7 @@ TEST_CASE("The export says which settings are bindings, for which device and for
   }
   CHECK(pads == 16);
   CHECK(keys == 24);
-  CHECK(others == 10);
+  CHECK(others == 11);
   for (const Json& row : root.at("settings").items) {
     if (row.at("key").text == "ts4_pad_ls") CHECK(row.at("binding").at("action").text == "LS click");
     if (row.at("key").text == "keybind_lstick_up") {

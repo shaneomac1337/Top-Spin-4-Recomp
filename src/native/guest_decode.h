@@ -603,24 +603,41 @@ struct OutputPlan {
   DownsampleFilter filter = DownsampleFilter::kNone;
   uint32_t halvings = 0;  // 2:1 box steps before the final bilinear one
 };
-// The window's largest 16:9 area, where the presenter puts the frame; 0x0 without a window.
+// The shape the frame is shown in, as width : height. 16:9 is the game's; a 16:10 picture
+// (tall_picture.h) follows a window between the two.
+struct PictureShape {
+  uint32_t width = 16;
+  uint32_t height = 9;
+  constexpr bool operator==(const PictureShape&) const = default;
+};
+constexpr PictureShape ShapeFor(bool allow_16_10, uint32_t window_width, uint32_t window_height) {
+  if (!allow_16_10 || !window_width || !window_height ||
+      uint64_t(window_width) * 9 >= uint64_t(window_height) * 16) {
+    return {};
+  }
+  if (uint64_t(window_width) * 10 <= uint64_t(window_height) * 16) return {16, 10};
+  return {window_width, window_height};
+}
+// The window's largest area of that shape, where the presenter puts the frame; 0x0 without a
+// window.
 struct FitArea {
   uint32_t width = 0;
   uint32_t height = 0;
 };
-constexpr FitArea FitWindow(uint32_t window_width, uint32_t window_height) {
-  if (uint64_t(window_width) * 9 > uint64_t(window_height) * 16) {
-    return {uint32_t(uint64_t(window_height) * 16 / 9), window_height};
+constexpr FitArea FitWindow(uint32_t window_width, uint32_t window_height,
+                            PictureShape shape = {}) {
+  if (uint64_t(window_width) * shape.height > uint64_t(window_height) * shape.width) {
+    return {uint32_t(uint64_t(window_height) * shape.width / shape.height), window_height};
   }
-  return {window_width, uint32_t(uint64_t(window_width) * 9 / 16)};
+  return {window_width, uint32_t(uint64_t(window_width) * shape.height / shape.width)};
 }
 constexpr OutputPlan PlanOutput(uint32_t render_scale, uint32_t window_width,
-                                uint32_t window_height) {
+                                uint32_t window_height, PictureShape shape = {}) {
   OutputPlan plan;
   plan.target_scale = render_scale;
   plan.output_width = 1280 * render_scale;
   plan.output_height = 720 * render_scale;
-  const FitArea fit = FitWindow(window_width, window_height);
+  const FitArea fit = FitWindow(window_width, window_height, shape);
   const uint32_t fit_width = fit.width, fit_height = fit.height;
   // 720p goes to the presenter whatever the window: as before the remaster, and
   // scene runs keep their 1280x720 frames.

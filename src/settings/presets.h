@@ -37,6 +37,7 @@ struct Preset {
 inline constexpr std::pair<std::string_view, std::string_view> kOriginalValues[] = {
     {"ts4_resolution_scale", "1"},
     {"ts4_anisotropic_filtering", "original"},
+    {"ts4_aspect_ratio", "16:9"},
     {"ts4_fix_glitches", "false"},
 };
 

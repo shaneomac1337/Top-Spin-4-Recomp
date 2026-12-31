@@ -32,6 +32,9 @@ bool IsEnabled();
 // The game window's client size in pixels, from the UI thread on every resize;
 // the next frame's output plan fits it (graphics-remaster ticket 01).
 void SetWindowSize(uint32_t width, uint32_t height);
+// The vertical scale of the picture this frame (tall_picture.h): 1 for the game's 16:9, down to
+// 0.9 for 16:10. Any thread.
+float PictureHeightScale();
 
 // The SDK lost the device (presenter or GPU plugin, any thread): under Native,
 // ends the session as a GPU failure (ADR-0025) and never returns; otherwise

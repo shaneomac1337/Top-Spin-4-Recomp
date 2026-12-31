@@ -378,7 +378,8 @@ SHARED_ENHANCEMENTS = {"ts4_anisotropic_filtering", "ts4_sharpening"}
 # The image settings whose shipped default is an Enhancement (ADR-0011), at the original game's
 # value (kOriginalValues in src/settings/presets.h): every run starts from the original look and
 # turns on only the Enhancements it asks for.
-ORIGINAL_IMAGE = {"ts4_resolution_scale": "1", "ts4_anisotropic_filtering": "original"}
+ORIGINAL_IMAGE = {"ts4_resolution_scale": "1", "ts4_anisotropic_filtering": "original",
+                  "ts4_aspect_ratio": "16:9"}
 
 
 def original_image_flags(enhance=None):

@@ -432,6 +432,7 @@ TEST_CASE("the values the plan allows are the settings registry's") {
   CHECK(list(kMsaaChoices) == choices("ts4_msaa"));
   CHECK(list(kAnisotropicFilteringChoices) == choices("ts4_anisotropic_filtering"));
   CHECK(list(kSharpeningChoices) == choices("ts4_sharpening"));
+  CHECK(list(kAspectRatioChoices) == choices("ts4_aspect_ratio"));
 }
 
 TEST_CASE("the plan's settings table is the registry's: names, values and renderers") {
