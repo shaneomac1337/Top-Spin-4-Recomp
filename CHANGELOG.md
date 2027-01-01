@@ -4,6 +4,10 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+
+- A rare crash just after the title screen, while the main game loads. The game closes its sound there and opens it again, and a sound callback that was still running could use memory the game had already freed. Closing now waits for it. Found from a player's crash report (issue #28); forcing the same timing crashed the old version and not this one.
+
 ## [1.0.5] - 2027-01-01
 
 ### Added

@@ -1,0 +1,48 @@
+diff --git a/include/rex/audio/audio_system.h b/include/rex/audio/audio_system.h
+index 33fd32c0..c9c401d4 100644
+--- a/include/rex/audio/audio_system.h
++++ b/include/rex/audio/audio_system.h
+@@ -12,6 +12,7 @@
+ #pragma once
+ 
+ #include <atomic>
++#include <mutex>
+ #include <queue>
+ 
+ #include <rex/kernel.h>
+@@ -85,6 +86,8 @@ class AudioSystem : public system::IAudioSystem {
+     uint32_t wrapped_callback_arg;
+     bool in_use;
+   } clients_[kMaximumClientCount];
++  // One per client, held by the worker while it runs that client's callback.
++  std::recursive_mutex client_callback_locks_[kMaximumClientCount];
+ 
+   int FindFreeClient();
+ 
+diff --git a/src/audio/audio_system.cpp b/src/audio/audio_system.cpp
+index 7a711a88..4dd05202 100644
+--- a/src/audio/audio_system.cpp
++++ b/src/audio/audio_system.cpp
+@@ -134,6 +134,9 @@ void AudioSystem::WorkerThreadMain() {
+     if (result.first == rex::thread::WaitResult::kSuccess) {
+       auto index = result.second;
+ 
++      // Held until the callback returns, so UnregisterClient waits for it: the title frees what the
++      // callback uses as soon as unregistering returns. Taken before the global lock everywhere.
++      std::lock_guard<std::recursive_mutex> callback_lock(client_callback_locks_[index]);
+       auto global_lock = global_critical_region_.Acquire();
+       uint32_t client_callback = clients_[index].callback;
+       uint32_t client_callback_arg = clients_[index].wrapped_callback_arg;
+@@ -279,8 +282,11 @@ void AudioSystem::SubmitFrame(size_t index, uint32_t samples_ptr) {
+ void AudioSystem::UnregisterClient(size_t index) {
+   SCOPE_profile_cpu_f("apu");
+ 
+-  auto global_lock = global_critical_region_.Acquire();
+   assert_true(index < kMaximumClientCount);
++  // Waits for a callback that is running (see WorkerThreadMain). Recursive, so a callback may
++  // unregister its own client.
++  std::lock_guard<std::recursive_mutex> callback_lock(client_callback_locks_[index]);
++  auto global_lock = global_critical_region_.Acquire();
+   DestroyDriver(clients_[index].driver);
+   memory()->SystemHeapFree(clients_[index].wrapped_callback_arg);
+   clients_[index] = {nullptr, 0, 0, 0, false};
