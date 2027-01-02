@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using TopSpin4.Launcher.Core;
 
 namespace TopSpin4.Launcher.Pages;
@@ -11,7 +13,7 @@ namespace TopSpin4.Launcher.Pages;
 public partial class GameFilesLocationPanel : UserControl
 {
     private readonly GameFilesLocationModel _model;
-    private CancellationTokenSource? _stop;
+    private bool _wasMoving;
 
     // The designer and the XAML loader need a parameterless constructor.
     public GameFilesLocationPanel() : this(new GameFilesLocationModel(new Preparation(Path.GetTempPath()), new GameFilesLocation(Path.GetTempPath()))) { }
@@ -21,10 +23,10 @@ public partial class GameFilesLocationPanel : UserControl
         InitializeComponent();
         _model = model;
         ChangeButton.Click += async (_, _) => await Change();
-        StopMoveButton.Click += (_, _) => _stop?.Cancel();
+        StopMoveButton.Click += (_, _) => _model.Stop();
     }
 
-    public Control EntryControl => ChangeButton;
+    public Control EntryControl => _model.Moving ? StopMoveButton : ChangeButton;
 
     private async Task Change()
     {
@@ -38,16 +40,7 @@ public partial class GameFilesLocationPanel : UserControl
         // The game files go into a folder of their own, so the pick is never filled with them.
         var place = Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()
             ? Path.Combine(folder, "TopSpin4Recomp") : folder;
-        _stop = new CancellationTokenSource();
-        try
-        {
-            await _model.ChangeAsync(place, _stop.Token);
-        }
-        finally
-        {
-            _stop.Dispose();
-            _stop = null;
-        }
+        await _model.ChangeAsync(place, CancellationToken.None);
     }
 
     /// <summary>Draws the model. The free space is only asked while nothing is being written.</summary>
@@ -77,5 +70,14 @@ public partial class GameFilesLocationPanel : UserControl
             MoveProgressBar.Value = 0;
             MoveProgressText.Text = "Starting";
         }
+        if (_model.Moving == _wasMoving) return;
+        _wasMoving = _model.Moving;
+        // Change… and Stop take turns, and the focus goes with them. After the page, which looks for a place of its own first.
+        Dispatcher.UIThread.Post(() =>
+        {
+            var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as InputElement;
+            if (IsEffectivelyVisible && focused is not { IsEffectivelyEnabled: true, IsEffectivelyVisible: true })
+                EntryControl.Focus(NavigationMethod.Tab);
+        }, DispatcherPriority.ContextIdle);
     }
 }

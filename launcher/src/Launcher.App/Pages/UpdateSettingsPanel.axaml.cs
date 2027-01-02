@@ -30,6 +30,10 @@ public partial class UpdateSettingsPanel : UserControl
     /// <summary>An update is there and the player wants to see it.</summary>
     public event Action? UpdatePressed;
 
+    public Control EntryControl => OnRadio.IsChecked == true ? OnRadio : OffRadio;
+
+    public Control LastControl => CheckButton;
+
     private async Task Choose(bool on)
     {
         if (_model is not null) await _model.SetChecksAtStartAsync(on);

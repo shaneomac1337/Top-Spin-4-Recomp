@@ -71,7 +71,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         var install = new GameInstall(_launcherDirectory, App.Options.CacheRoot, App.Options.UserDataRoot, App.Options.GameExe);
         _install = install;
-        _location = new GameFilesLocationModel(install.Preparation, install.Location);
+        _location = new GameFilesLocationModel(install.Preparation, install.Location, () => install.Flow.Busy);
         _settingsPath = SettingsFile.PathIn(install.UserDataRoot);
         _gameExe = install.GameExe;
         _home = new HomeModel(install.Preparation, _gameExe);
@@ -80,6 +80,8 @@ public partial class MainWindow : Window
         // The game records each achievement the player earns; the Achievements page marks them.
         _unlocksPath = AchievementUnlocks.PathIn(install.UserDataRoot);
         _flow = install.Flow;
+        // Opened by hand after RecompLauncher cleared the graphics: rebuilt now, before PLAY here or a move of the files.
+        if (App.Options.Managed || install.KeptByRecompLauncher) install.RebuildIfCleared();
         _shell = new LauncherShell(_flow);
 
         var own = ReleaseVersion.OfBuild(_version);
@@ -99,9 +101,16 @@ public partial class MainWindow : Window
         _settingsPage.UpdatesCard.IsVisible = _update is not null;
         _location.Changed += () =>
         {
-            if (!_location.Moving && install.KeptByRecompLauncher) install.LeaveMarkers();
+            if (install.KeptByRecompLauncher)
+            {
+                // Cleared while this window was open: a move into the install would hide it, so it counts before the first file goes.
+                if (_location is { Moving: true, Progress: null }) install.RebuildIfCleared();
+                else if (!_location.Moving) install.LeaveMarkers();
+            }
             Dispatcher.UIThread.Post(ShowFooter);
             Dispatcher.UIThread.Post(FinishWaitingUpdate);
+            // After the update, whose version may prepare them anew.
+            if (!_location.Moving) Dispatcher.UIThread.Post(RebuildAfterMove);
             RequestRefresh();
         };
         // Home fills the page area; the other pages share the scrolling column on the scrim.
@@ -164,7 +173,7 @@ public partial class MainWindow : Window
             ReloadTheme();
             Refresh();
             // A missing or stale shader pack or pipeline store is built again at once, with the progress bar, so no click is needed.
-            if (_flow.WantsRebuild) await _setupPage.PrepareAsync();
+            if (!_location.Moving && _flow.WantsRebuild) await _setupPage.PrepareAsync();
         };
 
         // The game started without setup done: the setup page says why (or the home page, if this Launcher finds the files).
@@ -218,6 +227,7 @@ public partial class MainWindow : Window
 
     private async Task TakeOver(OlderInstall older)
     {
+        if (_location.Moving) return;
         if (await _setupPage.TakeOverAsync(older, _install.UserDataRoot, _install.Location) is { } told)
         {
             _home.Say(told, good: true);
@@ -284,6 +294,12 @@ public partial class MainWindow : Window
         // At once: from here this process's own exe is the new version's, and nothing more may be loaded from it.
         if (_update.Install(() => Process.Start(start)!.Dispose())) Environment.Exit(0);
         Refresh();
+    }
+
+    // Graphics that were stopped or cleared before the game files moved are built in their new place, without a click.
+    private async void RebuildAfterMove()
+    {
+        if (!_location.Moving && _flow.WantsRebuild) await _setupPage.PrepareAsync();
     }
 
     // The game files have moved, or setup is done. After a game it follows the shaders that session met (see Play).
@@ -690,8 +706,10 @@ public partial class MainWindow : Window
         _setupPage.Refresh();
         _homePage.Refresh();
         _setupPage.PrepareButton.IsEnabled = _location.AllowsSetup(_flow);
+        _setupPage.StartOverButton.IsEnabled = !_location.Moving;
         _setupLocation.Refresh();
         _settingsLocation.Refresh();
+        _settingsPage.LinkCards(_updateSettings.EntryControl, _updateSettings.LastControl, _settingsLocation.EntryControl);
         if (_location.Moving) _homePage.PlayButton.IsEnabled = false;
         // After PLAY is settled: where Down leads from the update button depends on it.
         _homePage.ShowUpdate(_update);
@@ -833,7 +851,8 @@ public partial class MainWindow : Window
                 LauncherPage.Settings => _settingsPage.EntryControl,
                 LauncherPage.Achievements => _achievementsPage.EntryControl,
                 LauncherPage.Update => _updatePage.EntryControl,
-                _ => _setupPage.EntryControl,
+                // Everything else on that page waits for the move.
+                _ => _location.Moving ? _setupLocation.EntryControl : _setupPage.EntryControl,
             }).Focus(NavigationMethod.Directional);
             return;
         }
