@@ -112,6 +112,8 @@ public partial class SetupPage : UserControl
 
     private async Task RunAsync(Func<CancellationToken, Task> step)
     {
+        // A second press before the page has changed must not take the Stop button from the first.
+        if (_stop is not null) return;
         _stop = new CancellationTokenSource();
         try
         {

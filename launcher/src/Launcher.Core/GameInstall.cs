@@ -52,7 +52,7 @@ public sealed class GameInstall
     /// </summary>
     public void LeaveMarkers()
     {
-        if (string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Preparation.CacheRoot)), Folder, StringComparison.OrdinalIgnoreCase)) return;
+        if (!GameFilesMoved || Preparation.Existing() is null) return;
         try
         {
             foreach (var name in new[] { Preparation.GameDataFolderName, Preparation.UpdateDataFolderName })
@@ -61,12 +61,33 @@ public sealed class GameInstall
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 File.Copy(Path.Combine(Preparation.CacheRoot, name, PreparedFolder.MarkerFileName), copy, overwrite: true);
             }
+            // Its "Prepared Graphics" clears this folder (see RebuildIfCleared).
+            Directory.CreateDirectory(Path.Combine(Folder, Preparation.ShaderCacheFolderName));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Log("Setup markers: " + error.Message);
         }
     }
+
+    private bool GameFilesMoved =>
+        !string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Preparation.CacheRoot)), Folder, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// RecompLauncher can only clear the <c>cache</c> in the install. When the game files were moved that one is an empty
+    /// stand-in, so its being gone means the real one is to be built again.
+    /// </summary>
+    public void RebuildIfCleared()
+    {
+        if (GameFilesMoved && File.Exists(Path.Combine(Folder, Preparation.GameDataFolderName, PreparedFolder.MarkerFileName))
+            && !Directory.Exists(Path.Combine(Folder, Preparation.ShaderCacheFolderName))) Flow.Repair();
+    }
+
+    /// <summary>
+    /// RecompLauncher keeps this install: it makes its own folder in every game it starts. It then also brings the updates, also
+    /// when the player opens this Launcher by hand, for the gamertag.
+    /// </summary>
+    public bool KeptByRecompLauncher => Directory.Exists(Path.Combine(Folder, "recompdata"));
 
     /// <summary>The technical text behind a refused file or a failed setup goes to logs/launcher.log, with the game's logs.</summary>
     public void Log(string line)

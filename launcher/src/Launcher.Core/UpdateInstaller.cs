@@ -39,6 +39,8 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
     private string Old => Path.Combine(Work, "old");
     /// <summary>There while program files are being swapped: one relative path per line that did not exist before.</summary>
     private string Journal => Path.Combine(Work, "installing.txt");
+    /// <summary>There once the swap is being taken back, so a start never takes what is left for a finished update.</summary>
+    private string UndoMark => Path.Combine(Work, "undoing");
     /// <summary>Held open while this Launcher downloads, waits or installs, so a second one leaves the folder alone.</summary>
     private string LockFile => Path.Combine(Work, "in-use");
     private FileStream? _lock;
@@ -48,6 +50,8 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
     {
         try
         {
+            if (File.Exists(Journal) && !IsInUse() && !Undo())
+                throw new UpdateException("Some old files of the last try could not be put back yet. Restart the PC and open the Launcher again.");
             Clean(throwOnFailure: true);
             // The zip, what it unpacks to, and some room to spare.
             if (space.FreeBytes(_install) < update.Size * 5)
@@ -124,7 +128,11 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
                     .Contains(relative.Split('/')[0], StringComparer.OrdinalIgnoreCase))
                 throw new UpdateException("The update holds a file it should not, so it was not installed.");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            entry.ExtractToFile(target);
+            // On the disk before anything is renamed: Windows can keep the rename and lose the contents when the power goes.
+            using var input = entry.Open();
+            using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            input.CopyTo(output);
+            output.Flush(flushToDisk: true);
         }
         foreach (var needed in new[] { LaunchArguments.GameExeName, LauncherExeName })
             if (!File.Exists(Path.Combine(New, needed)))
@@ -145,9 +153,11 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
                 .Select(path => Path.GetRelativePath(New, path))
                 .OrderBy(path => path.Equals(LauncherExeName, StringComparison.OrdinalIgnoreCase)).ToList();
             var added = files.Where(file => !File.Exists(Path.Combine(_install, file))).ToList();
-            File.WriteAllLines(Journal, added);
+            WriteJournal(added);
             foreach (var file in files)
             {
+                // Known to be free first, so the folder is without a Launcher for no longer than two renames take.
+                if (file.Equals(LauncherExeName, StringComparison.OrdinalIgnoreCase)) WaitUntilFree(Path.Combine(New, file));
                 var current = Path.Combine(_install, file);
                 var aside = Path.Combine(Old, file);
                 Directory.CreateDirectory(Path.GetDirectoryName(aside)!);
@@ -163,7 +173,7 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
             }
             catch
             {
-                File.WriteAllLines(Journal, added);
+                WriteJournal(added);
                 throw;
             }
             Dispose();
@@ -177,14 +187,26 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
         }
     }
 
+    private void WriteJournal(IEnumerable<string> added)
+    {
+        using var file = new FileStream(Journal, FileMode.Create, FileAccess.Write, FileShare.None);
+        file.Write(System.Text.Encoding.UTF8.GetBytes(string.Concat(added.Select(path => path + "\n"))));
+        file.Flush(flushToDisk: true);
+    }
+
+    private static void Rename(string from, string to) => Patiently(() => File.Move(from, to));
+
+    private static void WaitUntilFree(string path) =>
+        Patiently(() => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None).Dispose());
+
     // A virus scanner holds a new file for a moment after it was written.
-    private static void Rename(string from, string to)
+    private static void Patiently(Action step)
     {
         for (var attempt = 0; ; attempt++)
         {
             try
             {
-                File.Move(from, to);
+                step();
                 return;
             }
             catch (Exception error) when (attempt < 10 && (error is IOException or UnauthorizedAccessException))
@@ -194,8 +216,23 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
         }
     }
 
+    /// <summary>The Launcher that runs is the one an undone update had put in: the old one is back under its name.</summary>
+    public bool LauncherWentBack { get; private set; }
+
     /// <summary>Puts the old files back; false when one could not be (it stays aside for the next try).</summary>
     private bool Undo()
+    {
+        try
+        {
+            return UndoAll();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private bool UndoAll()
     {
         var complete = true;
         void Try(Action step)
@@ -209,22 +246,79 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
                 complete = false;
             }
         }
+        try
+        {
+            if (File.Exists(Journal)) File.WriteAllText(UndoMark, "");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Only a second power cut, in the middle of this, would need it.
+        }
         if (Directory.Exists(Old))
-            foreach (var aside in Directory.EnumerateFiles(Old, "*", SearchOption.AllDirectories).ToList())
-                Try(() => File.Move(aside, Path.Combine(_install, Path.GetRelativePath(Old, aside)), overwrite: true));
+            foreach (var aside in Directory.EnumerateFiles(Old, "*", SearchOption.AllDirectories)
+                         .OrderBy(path => Path.GetRelativePath(Old, path).Equals(LauncherExeName, StringComparison.OrdinalIgnoreCase)).ToList())
+                Try(() => PutBack(aside));
         if (File.Exists(Journal))
-            foreach (var added in File.ReadAllLines(Journal))
+            // A line the disk lost reads as zeros.
+            foreach (var added in File.ReadAllLines(Journal).Where(line => line.Length > 0 && !line.Contains('\0')))
                 if (SafePath.Inside(_install, added) is { } path && File.Exists(path)) Try(() => File.Delete(path));
-        if (complete) Clean();
-        return complete;
+        if (!complete) return false;
+        Try(() => File.Delete(Journal));
+        Clean();
+        return true;
     }
+
+    // The new file goes aside first: an exe that runs (this very Launcher, at the next start) can be renamed but not replaced.
+    private void PutBack(string aside)
+    {
+        var relative = Path.GetRelativePath(Old, aside);
+        var target = Path.Combine(_install, relative);
+        string? taken = null;
+        if (File.Exists(target))
+        {
+            taken = Path.Combine(Work, "taken", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.GetDirectoryName(taken)!);
+            Rename(target, taken);
+        }
+        try
+        {
+            Rename(aside, target);
+        }
+        catch when (taken is not null)
+        {
+            // Better the new file than none until the next try.
+            File.Move(taken, target);
+            throw;
+        }
+        if (relative.Equals(LauncherExeName, StringComparison.OrdinalIgnoreCase)) LauncherWentBack = true;
+    }
+
+    /// <summary>A start has an unfinished swap to look at.</summary>
+    public bool WasCutOff => File.Exists(Journal);
 
     /// <summary>
     /// At every start: puts the old version back when an update was cut off part way (the PC went off). Not when the
     /// Launcher was started by the update itself (<paramref name="updated"/>).
     /// </summary>
     /// <returns>True when a cut-off update was undone.</returns>
-    public bool Recover(bool updated) => !updated && File.Exists(Journal) && !IsInUse() && Undo();
+    public bool Recover(bool updated)
+    {
+        if (updated || !File.Exists(Journal) || IsInUse()) return false;
+        // Every new file was in place already: only the note of it was left.
+        if (!File.Exists(UndoMark) && Directory.Exists(New) && !Directory.EnumerateFiles(New, "*", SearchOption.AllDirectories).Any())
+        {
+            try
+            {
+                File.Delete(Journal);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The next start tries again.
+            }
+            return false;
+        }
+        return Undo();
+    }
 
     /// <summary>Another Launcher is working in the folder.</summary>
     private bool IsInUse()
@@ -251,7 +345,7 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
     /// <summary>Removes what a finished update left. The old Launcher may still be closing, so it tries for a moment.</summary>
     public async Task CleanUpAsync()
     {
-        for (var attempt = 0; attempt < 20 && !Clean(); attempt++) await Task.Delay(250);
+        for (var attempt = 0; attempt < 20 && !File.Exists(Journal) && !Clean(); attempt++) await Task.Delay(250);
     }
 
     private bool Clean(bool throwOnFailure = false)
@@ -259,8 +353,14 @@ public sealed class UpdateInstaller(string installFolder, HttpClient http, IDisk
         try
         {
             if (IsInUse()) throw new IOException("Another Launcher window is updating this folder.");
+            // Old files that still have to go back are the only copies of them.
+            if (File.Exists(Journal)) throw new IOException("The last update is not put back yet.");
             Dispose();
-            if (Directory.Exists(Work)) Directory.Delete(Work, recursive: true);
+            if (!Directory.Exists(Work)) return true;
+            // A file the player marked read-only can be renamed, but not deleted.
+            foreach (var file in new DirectoryInfo(Work).EnumerateFiles("*", SearchOption.AllDirectories))
+                if (file.IsReadOnly) file.IsReadOnly = false;
+            Directory.Delete(Work, recursive: true);
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

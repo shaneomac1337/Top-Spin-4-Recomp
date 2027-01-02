@@ -434,6 +434,7 @@ public sealed class SetupFlow
             Changed?.Invoke();
             return null;
         }
+        OlderInstall.Finish(userDataRoot);
         // The shader step starts right here, so the setup rows never flash up in between.
         Phase = SetupPhase.NeedsInputs;
         if (WantsRebuild) await PrepareAsync(cancel);
@@ -444,7 +445,9 @@ public sealed class SetupFlow
         }
         return (savesTaken ? "Your game, saves and settings are here now." : "Your game files are here now. This folder already had saves, so it kept its own.")
             + (older.GameFilesStay ? $" The game files stay in {older.GameFilesRoot}." : "")
-            + (savesTaken ? $" You no longer need the old folder: {older.Folder}" : $" The other saves are still in {older.UserDataFolder}");
+            + (!savesTaken ? $" The other saves are still in {older.UserDataFolder}"
+                : older.Holds(userDataRoot) ? $" Don't delete the old folder, {older.Folder}: this one is inside it."
+                : $" You no longer need the old folder: {older.Folder}");
     }
 
     private PipelineRebuild PipelineCheck() =>

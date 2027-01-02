@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 
 namespace TopSpin4.Launcher.Core;
 
@@ -16,6 +17,9 @@ public sealed record OlderInstall(string Folder, string GameFilesRoot, string? V
 
     /// <summary>The player keeps the game files outside that folder: they stay there, and this install uses them too.</summary>
     public bool GameFilesStay => !IsSameOrInside(GameFilesRoot, Folder);
+
+    /// <summary><paramref name="folder"/> is inside this install's folder, so deleting this one would delete it too.</summary>
+    public bool Holds(string folder) => IsSameOrInside(folder, Folder);
 
     /// <summary>The newest-used install near this one: its parent folder, or a folder beside it. Looks nowhere else.</summary>
     public static OlderInstall? FindNear(string install, Preparation preparation)
@@ -94,7 +98,7 @@ public sealed record OlderInstall(string Folder, string GameFilesRoot, string? V
     private static bool IsSameOrInside(string path, string folder)
     {
         var inner = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        var outer = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        var outer = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)).TrimEnd(Path.DirectorySeparatorChar);
         return inner.Equals(outer, StringComparison.OrdinalIgnoreCase)
             || inner.StartsWith(outer + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
@@ -110,19 +114,40 @@ public sealed record OlderInstall(string Folder, string GameFilesRoot, string? V
         var files = Directory.EnumerateFiles(UserDataFolder, "*", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(UserDataFolder, path))
             // Where the game files are is this install's own business.
-            .Where(path => !path.Equals(GameFilesLocation.FileName, StringComparison.OrdinalIgnoreCase)).ToList();
+            .Where(path => !path.Equals(GameFilesLocation.FileName, StringComparison.OrdinalIgnoreCase)
+                && !path.Equals(CopiesFileName, StringComparison.OrdinalIgnoreCase)).ToList();
         var saves = Path.Combine(userDataRoot, SavesFolderName);
-        // A save that is the same as the old one came from a takeover that was stopped.
+        // A takeover that was stopped left copies here, and the player may have gone on playing the old version since. A save
+        // that is still such a copy, or the same as the old one, is not this install's own.
+        var record = Path.Combine(userDataRoot, CopiesFileName);
+        // Its first line is the folder they came from: another install's saves are not to be mixed with them.
+        string[] noted = File.Exists(record) ? File.ReadAllLines(record) : [];
+        var same = noted.Length > 0 && noted[0].Equals(Folder, StringComparison.OrdinalIgnoreCase);
+        var copies = same ? noted.ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
+        string Entry(string root, string file) => $"{Hash(Path.Combine(root, file))} {file}";
         if (Directory.Exists(saves) && Directory.EnumerateFiles(saves, "*", SearchOption.AllDirectories)
-                .Any(path => !SameFile(path, Path.Combine(UserDataFolder, Path.GetRelativePath(userDataRoot, path))))) return false;
+                .Where(path => !path.EndsWith(Taking, StringComparison.Ordinal)).Select(path => Path.GetRelativePath(userDataRoot, path))
+                .Any(file => !copies.Contains(Entry(userDataRoot, file))
+                    && !(File.Exists(Path.Combine(UserDataFolder, file)) && Entry(UserDataFolder, file) == Entry(userDataRoot, file)))) return false;
+        Directory.CreateDirectory(userDataRoot);
+        var old = Path.Combine(UserDataFolder, SavesFolderName);
+        // Added to: until every file is copied again, the copies of the last try are here too.
+        if (!same) File.WriteAllLines(record, [Folder]);
+        File.AppendAllLines(record, files.Where(file => Path.Combine(UserDataFolder, file).StartsWith(old + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            .Select(file => Entry(UserDataFolder, file)));
         foreach (var file in files)
         {
             cancel.ThrowIfCancellationRequested();
             var target = Path.Combine(userDataRoot, file);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             // Under another name first: a copy that is cut off never looks like a save.
-            File.Copy(Path.Combine(UserDataFolder, file), target + ".taking", overwrite: true);
-            File.Move(target + ".taking", target, overwrite: true);
+            using (var input = new FileStream(Path.Combine(UserDataFolder, file), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (var output = new FileStream(target + Taking, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                input.CopyTo(output);
+                output.Flush(flushToDisk: true);
+            }
+            File.Move(target + Taking, target, overwrite: true);
         }
         return true;
     }
@@ -130,10 +155,27 @@ public sealed record OlderInstall(string Folder, string GameFilesRoot, string? V
     /// <summary>The game's saves inside <c>userdata</c>, named after its title ID.</summary>
     private static readonly string SavesFolderName = ReferenceBuild.TitleId.ToString("X8", System.Globalization.CultureInfo.InvariantCulture);
 
-    private static bool SameFile(string one, string other)
+    private const string Taking = ".taking";
+
+    /// <summary>In the new <c>userdata</c> until the takeover is done: the old folder, then the hash and path of every save copied.</summary>
+    public const string CopiesFileName = "taking-over.txt";
+
+    private static string Hash(string path)
     {
-        if (one.EndsWith(".taking", StringComparison.Ordinal)) return true;
-        return File.Exists(other) && new FileInfo(one).Length == new FileInfo(other).Length
-            && File.ReadAllBytes(one).AsSpan().SequenceEqual(File.ReadAllBytes(other));
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        return Convert.ToHexStringLower(SHA256.HashData(file));
+    }
+
+    /// <summary>The takeover is done: from here on the saves are this install's own.</summary>
+    public static void Finish(string userDataRoot)
+    {
+        try
+        {
+            File.Delete(Path.Combine(userDataRoot, CopiesFileName));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // It only matters to another takeover, and then only for saves nobody played on since.
+        }
     }
 }

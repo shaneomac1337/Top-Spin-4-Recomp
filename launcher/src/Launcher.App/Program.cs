@@ -22,7 +22,13 @@ internal static class Program
         App.Options = options;
         // RecompLauncher replaces the files of its installs itself.
         if (!options.Managed)
-            App.UpdateUndone = new UpdateInstaller(AppContext.BaseDirectory, Updates.Http, new DriveDiskSpace()).Recover(options.Updated is not null);
+        {
+            var installer = new UpdateInstaller(AppContext.BaseDirectory, Updates.Http, new DriveDiskSpace());
+            if (installer.WasCutOff) Updates.LoadWhatRestartNeeds();
+            App.UpdateUndone = installer.Recover(options.Updated is not null);
+            // This process is the new version, and its exe is the old one again: nothing more can be loaded here.
+            if (installer.LauncherWentBack) return Updates.HandOver(args, wait: options.Setup || options.Play);
+        }
         if (options.Setup || options.Play)
         {
             HostConsole.Attach();

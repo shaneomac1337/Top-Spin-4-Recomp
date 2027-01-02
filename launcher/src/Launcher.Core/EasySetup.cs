@@ -28,8 +28,14 @@ public sealed class EasySetup(SetupFlow flow, TextWriter output, Action<double, 
     // A check stays on this number; a build moves between the two below and only its end is 1.
     private const double Checking = 0.01, FirstBuilt = 0.02, LastBuilt = 0.99;
 
+    /// <summary>The progress given is of work that moves, not of a check or a wait.</summary>
+    public static bool IsBuilding(double fraction) => fraction >= FirstBuilt;
+
     private readonly Lock _gate = new();
     private (int Percent, string Text) _last = (-1, "");
+
+    /// <summary>Says that something has to end before the work here can start.</summary>
+    public void Wait(string text) => Report(Checking, text);
 
     /// <summary>Prepares what is missing. What is already there is left alone, and its file is not opened.</summary>
     /// <returns>0, or the exit code; the reason is the last line written.</returns>

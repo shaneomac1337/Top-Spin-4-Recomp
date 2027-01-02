@@ -66,6 +66,24 @@ public sealed class OlderInstallTests : IDisposable
     }
 
     [Fact]
+    public async Task An_old_folder_this_one_is_inside_is_never_called_unneeded()
+    {
+        var old = Old();
+        var mine = Path.Combine(old, "TopSpin4Recomp-1.1.0");
+        Directory.CreateDirectory(mine);
+        var preparation = Preparation(mine);
+        var flow = new SetupFlow(preparation, new FakeTime());
+
+        var older = OlderInstall.FindNear(mine, preparation)!;
+        Assert.Equal(old, older.Folder);
+        var told = await Take(flow, older, Path.Combine(mine, "userdata"));
+
+        Assert.Equal(SetupPhase.Ready, flow.Phase);
+        Assert.DoesNotContain("no longer need", told);
+        Assert.Contains("Don't delete", told);
+    }
+
+    [Fact]
     public async Task Saves_that_are_already_here_are_never_replaced()
     {
         Old();
@@ -80,6 +98,53 @@ public sealed class OlderInstallTests : IDisposable
         Assert.Contains("kept its own", told);
         Assert.DoesNotContain("no longer need", told);
         Assert.Equal(SetupPhase.Ready, flow.Phase);
+    }
+
+    [Fact]
+    public void Saves_played_on_after_a_takeover_stopped_come_along_at_the_next_try()
+    {
+        var old = Old();
+        var older = OlderInstall.FindNear(New, Preparation(New))!;
+        Assert.True(older.CopyUserData(NewData, CancellationToken.None));
+        // Stopped there. The player goes on in the old version, then tries again, twice.
+        Write(Path.Combine(old, "userdata", Save), "played on");
+        Assert.True(older.CopyUserData(NewData, CancellationToken.None));
+        Write(Path.Combine(old, "userdata", Save), "and on");
+        Assert.True(older.CopyUserData(NewData, CancellationToken.None));
+        Assert.Equal("and on", File.ReadAllText(Path.Combine(NewData, Save)));
+
+        // Played here meanwhile: these are this install's own.
+        Write(Path.Combine(NewData, Save), "played here");
+        Assert.False(older.CopyUserData(NewData, CancellationToken.None));
+        Assert.Equal("played here", File.ReadAllText(Path.Combine(NewData, Save)));
+    }
+
+    [Fact]
+    public void Copies_from_one_old_install_are_not_mixed_with_anothers_saves()
+    {
+        var one = Old();
+        var other = Old("TopSpin4Recomp-1.0.4");
+        Write(Path.Combine(other, "userdata", "54540859/profile/other.bin"), "other");
+        var preparation = Preparation(New);
+        Assert.True(OlderInstall.FromPick(one, New, preparation)!.CopyUserData(NewData, CancellationToken.None));
+        Write(Path.Combine(other, "userdata", Save), "another player's save");
+
+        Assert.False(OlderInstall.FromPick(other, New, preparation)!.CopyUserData(NewData, CancellationToken.None));
+
+        Assert.Equal("old save", File.ReadAllText(Path.Combine(NewData, Save)));
+        Assert.False(File.Exists(Path.Combine(NewData, "54540859/profile/other.bin")));
+    }
+
+    [Fact]
+    public async Task A_finished_takeover_leaves_no_notes_behind()
+    {
+        Old();
+        Directory.CreateDirectory(New);
+        var preparation = Preparation(New);
+        await Take(new SetupFlow(preparation, new FakeTime()), OlderInstall.FindNear(New, preparation)!, NewData);
+
+        Assert.Equal(["54540859", "topspin4.settings.toml"],
+            Directory.EnumerateFileSystemEntries(NewData).Select(path => Path.GetFileName(path)).Order());
     }
 
     [Fact]

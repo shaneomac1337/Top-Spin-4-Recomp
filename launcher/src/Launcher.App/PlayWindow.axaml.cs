@@ -12,6 +12,7 @@ namespace TopSpin4.Launcher;
 public partial class PlayWindow : Window
 {
     private readonly PadNavigator _pad = new();
+    private bool _padReleased;
     private readonly DispatcherTimer _padTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
 
     // The designer and the XAML loader need a parameterless constructor.
@@ -41,6 +42,18 @@ public partial class PlayWindow : Window
             };
         }
         StopButton.Click += (_, _) => Close();
+        // Enter still held from pressing Play in the other launcher repeats here: only a fresh press counts.
+        var lastPress = Environment.TickCount64;
+        var released = false;
+        AddHandler(KeyUpEvent, (_, _) => released = true, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Space)) return;
+            e.Handled = !released && Environment.TickCount64 - lastPress < 700;
+            lastPress = Environment.TickCount64;
+            released = false;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Opened += (_, _) => lastPress = Environment.TickCount64;
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) Close();
@@ -49,18 +62,27 @@ public partial class PlayWindow : Window
         _padTimer.Tick += (_, _) =>
         {
             var state = IsActive && XInputPad.TryRead(out var read) ? read : default;
-            if (_pad.Update(state, Environment.TickCount64) == PadAction.Back) Close();
+            _padReleased |= IsActive && state.Buttons == 0;
+            if (_pad.Update(state, Environment.TickCount64) is PadAction.Back or PadAction.Accept && _padReleased) Close();
         };
-        Opened += (_, _) => _padTimer.Start();
+        Opened += (_, _) =>
+        {
+            _padTimer.Start();
+            // The one button: Enter and A press it.
+            StopButton.Focus(NavigationMethod.Tab);
+        };
         Closed += (_, _) => _padTimer.Stop();
     }
 
     public void Show(double fraction, string text)
     {
         if (!StopButton.IsEnabled) return;
+        // Until something is built there is nothing to measure. The moving bar also keeps the window drawn: under Proton one
+        // that never changes stays white.
+        Bar.IsIndeterminate = !EasySetup.IsBuilding(fraction);
         Bar.Value = fraction;
         StepText.Text = text;
-        PercentText.Text = $"{(int)(fraction * 100)}%";
+        PercentText.Text = Bar.IsIndeterminate ? "" : $"{(int)(fraction * 100)}%";
     }
 
     public void ShowStopping()

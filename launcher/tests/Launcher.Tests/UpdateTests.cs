@@ -237,6 +237,80 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task The_power_going_right_after_the_last_file_keeps_the_new_version()
+    {
+        WriteInstall();
+        var installer = await Prepared(Zip(Release));
+        installer.Install(() => { });
+        // As it was one step earlier: every file is in place, and the note of the swap is still there.
+        File.WriteAllLines(Path.Combine(Work, "installing.txt"), ["added.dll"]);
+
+        Assert.False(Installer().Recover(updated: false));
+        await Installer().CleanUpAsync();
+
+        Assert.Equal("new game", File.ReadAllText(At("topspin4.exe")));
+        Assert.Equal("added", File.ReadAllText(At("added.dll")));
+        Assert.False(Directory.Exists(Work));
+    }
+
+    [Fact]
+    public async Task Old_files_that_cannot_go_back_yet_are_kept_until_they_can()
+    {
+        WriteInstall();
+        var installer = await Prepared(Zip(Release));
+        var update = (await Checker().CheckAsync(Token))!;
+        var inTheWay = At("topspin4.exe/in use");
+        Assert.Throws<UpdateException>(() => installer.Install(() =>
+        {
+            File.Delete(At("topspin4.exe"));
+            Write(inTheWay, "");
+            throw new IOException("no");
+        }));
+
+        // Neither another try nor the next start may throw the only copy away.
+        await Assert.ThrowsAsync<UpdateException>(() => installer.PrepareAsync(update, null, Token));
+        installer.Dispose();
+        Assert.False(Installer().Recover(updated: false));
+        await Installer().CleanUpAsync();
+        Assert.Equal("old game", File.ReadAllText(Path.Combine(Work, "old", "topspin4.exe")));
+
+        Directory.Delete(At("topspin4.exe"), recursive: true);
+        Assert.True(Installer().Recover(updated: false));
+        AssertUntouched();
+    }
+
+    [Fact]
+    public async Task Notes_the_disk_lost_do_not_stop_the_Launcher_from_starting()
+    {
+        WriteInstall();
+        (await Prepared(Zip(Release))).Dispose();
+        Directory.CreateDirectory(Path.Combine(Work, "old"));
+        File.Move(At("topspin4.exe"), Path.Combine(Work, "old", "topspin4.exe"));
+        File.WriteAllBytes(Path.Combine(Work, "installing.txt"), new byte[40]);
+
+        Assert.True(Installer().Recover(updated: false));
+
+        AssertUntouched();
+    }
+
+    [Fact]
+    public async Task An_undone_update_says_when_the_Launcher_that_runs_is_the_wrong_one()
+    {
+        WriteInstall();
+        (await Prepared(Zip(Release))).Dispose();
+        File.WriteAllLines(Path.Combine(Work, "installing.txt"), ["added.dll"]);
+        Directory.CreateDirectory(Path.Combine(Work, "old"));
+        File.Move(At("topspin4-launcher.exe"), Path.Combine(Work, "old", "topspin4-launcher.exe"));
+        File.Move(Path.Combine(Work, "new", "topspin4-launcher.exe"), At("topspin4-launcher.exe"));
+
+        var installer = Installer();
+        Assert.True(installer.Recover(updated: false));
+
+        Assert.True(installer.LauncherWentBack);
+        AssertUntouched();
+    }
+
+    [Fact]
     public async Task A_second_Launcher_leaves_a_waiting_update_alone()
     {
         WriteInstall();

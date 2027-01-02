@@ -251,14 +251,20 @@ public sealed class Preparation(string cacheRoot, FileManifest disc, FileManifes
     // False on another drive, or while something in the folder is in use.
     private static bool Rename(string from, string to)
     {
-        try
+        // A file held for a moment must not turn a rename into a copy of 6 GB, so one drive gets a few tries.
+        var tries = string.Equals(Path.GetPathRoot(Path.GetFullPath(from)), Path.GetPathRoot(Path.GetFullPath(to)), StringComparison.OrdinalIgnoreCase) ? 4 : 1;
+        for (var attempt = 1; ; attempt++)
         {
-            Directory.Move(from, to);
-            return true;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            return false;
+            try
+            {
+                Directory.Move(from, to);
+                return true;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                if (attempt >= tries) return false;
+                Thread.Sleep(250);
+            }
         }
     }
 

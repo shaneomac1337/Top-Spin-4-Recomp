@@ -109,6 +109,20 @@ public sealed class DirectShortcutTests : IDisposable
     }
 
     // Fails the way a locked or full folder does, after the shell has been asked to write.
+    [Fact]
+    public void A_takeover_points_only_the_shortcuts_that_exist_at_the_new_folder()
+    {
+        Directory.CreateDirectory(Desktop);
+        Directory.CreateDirectory(StartMenu);
+        File.WriteAllText(Path.Combine(Desktop, DirectShortcut.FileName), "old");
+        var exe = Path.Combine(Path.GetTempPath(), "new", "topspin4.exe");
+
+        new DirectShortcut(new FileWriter(), [Desktop, StartMenu]).Repoint(exe);
+
+        Assert.Equal(exe, File.ReadAllText(Path.Combine(Desktop, DirectShortcut.FileName)));
+        Assert.False(File.Exists(Path.Combine(StartMenu, DirectShortcut.FileName)));
+    }
+
     private sealed class FailingWriter : IShortcutWriter
     {
         public void Write(string linkPath, string target, string arguments, string workingDirectory, string iconPath) =>

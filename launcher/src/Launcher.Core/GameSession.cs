@@ -25,8 +25,15 @@ public static class GameSession
     }
 
     /// <summary>A copy of this install's game runs already (one of another folder doesn't count).</summary>
-    public static bool IsRunning(string gameExe)
+    public static bool IsRunning(string gameExe) => Running(gameExe).Any;
+
+    /// <summary>
+    /// Also whether it has a window. Without one it is a preparing step the player stopped waiting for (the Launcher never ends
+    /// those, see <see cref="StreamingPrepareRunner"/>), or a game in its first moment.
+    /// </summary>
+    private static (bool Any, bool HasWindow) Running(string gameExe)
     {
+        var any = false;
         var path = Path.GetFullPath(gameExe);
         foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(gameExe)))
         {
@@ -34,7 +41,11 @@ public static class GameSession
             {
                 try
                 {
-                    if (string.Equals(process.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase)) return true;
+                    if (string.Equals(process.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        any = true;
+                        if (process.MainWindowHandle != 0) return (true, true);
+                    }
                 }
                 catch (Exception error) when (error is Win32Exception or InvalidOperationException)
                 {
@@ -42,8 +53,11 @@ public static class GameSession
                 }
             }
         }
-        return false;
+        return (any, false);
     }
+
+    /// <summary>How long <see cref="PlayAsync"/> waits for a preparing step that still runs; one never takes longer.</summary>
+    private static readonly TimeSpan PreparingLimit = TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// <c>--play</c>: gets the game ready if something is stale, starts it and waits for it.
@@ -58,12 +72,24 @@ public static class GameSession
             output.WriteLine(LaunchArguments.GameExeNotFound + ".");
             return EasySetup.NotSetUpExitCode;
         }
+        var easy = new EasySetup(install.Flow, output, onProgress);
+        for (var waited = Stopwatch.StartNew(); Running(install.GameExe) is { Any: true, HasWindow: false } && waited.Elapsed < PreparingLimit;)
+        {
+            easy.Wait("Finishing what was being prepared");
+            await Task.Delay(500, cancel).ContinueWith(_ => { }, TaskScheduler.Default);
+            if (cancel.IsCancellationRequested) return 0;
+        }
         if (IsRunning(install.GameExe))
         {
             output.WriteLine("The game is already running.");
             return EasySetup.AlreadyRunningExitCode;
         }
-        var failed = await new EasySetup(install.Flow, output, onProgress).PrepareForPlayAsync(cancel);
+        if (options.Managed)
+        {
+            install.RebuildIfCleared();
+            install.LeaveMarkers();
+        }
+        var failed = await easy.PrepareForPlayAsync(cancel);
         // The player closed the progress window: they no longer want to play, and that is no failure.
         if (cancel.IsCancellationRequested) return 0;
         if (failed is { } code) return code;

@@ -182,6 +182,19 @@ public partial class HomePage : UserControl
     public void ShowUpdate(UpdateModel? model)
     {
         UpdateHost.IsVisible = model?.Update is not null;
+        // How far right the button sits depends on the text before it, and PLAY is often not under it: the rail would be nearer.
+        // After a crash Safe start stands between the two.
+        var safe = _buttons[HomeAction.SafeStart];
+        var between = _home.SafeStartProminent;
+        Link(safe, between && UpdateHost.IsVisible ? UpdateButton : null);
+        Link(PlayButton, between ? safe : UpdateHost.IsVisible ? UpdateButton : null);
+        XYFocus.SetDown(UpdateButton, between ? safe : PlayButton);
+
+        static void Link(Button from, Button? up)
+        {
+            if (up is null) from.ClearValue(XYFocus.UpProperty);
+            else XYFocus.SetUp(from, up);
+        }
         if (model?.Update is not { } update) return;
         UpdateText.Text = model.State switch
         {

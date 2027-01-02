@@ -42,6 +42,25 @@ public sealed class EasySetupTests : IDisposable
         .Select(line => double.Parse(line.Split(' ')[1], CultureInfo.InvariantCulture)).ToArray();
 
     [Fact]
+    public async Task Play_waits_for_a_preparing_step_that_still_runs_instead_of_calling_it_the_game()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Uses a copy of sleep as the game without a window.");
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "play")).FullName;
+        var exe = Path.Combine(folder, "ts4-stand-in");
+        File.Copy("/usr/bin/sleep", exe);
+        using var left = System.Diagnostics.Process.Start(exe, "1.5");
+        var output = new StringWriter();
+
+        var code = await GameSession.PlayAsync(new GameInstall(folder, gameExe: exe), new LauncherOptions(), output, null, null,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(left.HasExited);
+        Assert.Contains("Finishing what was being prepared", output.ToString());
+        // Nothing is set up here, which is the next thing it looks at.
+        Assert.Equal(EasySetup.NotSetUpExitCode, code);
+    }
+
+    [Fact]
     public async Task A_build_moves_forward_and_ends_at_one()
     {
         var (code, lines) = await Run(Flow(), Iso(), Update());

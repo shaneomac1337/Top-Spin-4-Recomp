@@ -84,6 +84,12 @@ internal static class PlayProgress
         window.Closing += (_, e) =>
         {
             if (closing) return;
+            // Windows is shutting down (our own Shutdown has set closing): nothing may hold it up.
+            if (e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown)
+            {
+                Cancel.Cancel();
+                return;
+            }
             e.Cancel = true;
             window.ShowStopping();
             Cancel.Cancel();

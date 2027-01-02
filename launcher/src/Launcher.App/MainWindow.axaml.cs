@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     private Showcase _showcase = Showcase.Empty;
     private (RowState Disc, SetupPhase Phase)? _themeKey;
     private string? _shownShaderFailure;
+    private bool _sessionFailed;
 
     public MainWindow()
     {
@@ -83,7 +84,7 @@ public partial class MainWindow : Window
 
         var own = ReleaseVersion.OfBuild(_version);
         // A build without a version would be older than every release.
-        var updates = !App.Options.Managed && own > new Version(0, 0, 0);
+        var updates = !App.Options.Managed && !install.KeptByRecompLauncher && own > new Version(0, 0, 0);
         _update = !updates ? null : Updates.Model(install, own, App.Options.UpdateFeed);
         _updatePage = new UpdatePage(_update, ReleaseVersion.Name(own));
         _updateSettings = new UpdateSettingsPanel(_update, ReleaseVersion.Name(own));
@@ -98,6 +99,7 @@ public partial class MainWindow : Window
         _settingsPage.UpdatesCard.IsVisible = _update is not null;
         _location.Changed += () =>
         {
+            if (!_location.Moving && install.KeptByRecompLauncher) install.LeaveMarkers();
             Dispatcher.UIThread.Post(ShowFooter);
             Dispatcher.UIThread.Post(FinishWaitingUpdate);
             RequestRefresh();
@@ -140,17 +142,22 @@ public partial class MainWindow : Window
         // The look starts from whatever the art folder holds. If the folder is missing or incomplete the art is read again
         // from the prepared disc folder in the background (never failing the start), and the look follows when it is done.
         ReloadTheme();
+        var firstTime = true;
         Opened += async (_, _) =>
         {
+            // Also raised when the window comes back after a game.
+            var first = firstTime;
+            firstTime = false;
             // Neither waits for the network, and neither holds anything up.
-            if (_update is not null)
+            if (first && _update is not null)
             {
                 _ = Updates.Installer(install).CleanUpAsync();
                 _ = _update.CheckAsync(asked: false);
             }
-            if (!App.Options.Managed)
+            if (first && !App.Options.Managed)
             {
-                if (_flow.Phase == SetupPhase.NeedsInputs && _flow.Disc.Needed && _flow.TitleUpdate.Needed
+                // One of the two alone is what a takeover that was cut off leaves.
+                if (_flow.Phase == SetupPhase.NeedsInputs && (_flow.Disc.Needed || _flow.TitleUpdate.Needed)
                     && await Task.Run(() => OlderInstall.FindNear(install.Folder, install.Preparation)) is { } older) _setupPage.Offer(older);
             }
             await Task.Run(_flow.RefreshArt);
@@ -216,17 +223,38 @@ public partial class MainWindow : Window
             _home.Say(told, good: true);
             ReloadTheme();
             ReloadUnlocks();
+            RepointShortcuts();
         }
         ShowFooter();
         Refresh();
     }
 
+    // The old shortcuts start the old folder, whose game files are here now.
+    private void RepointShortcuts()
+    {
+        try
+        {
+            Shortcut().Repoint(_gameExe, DiscArtFolder.Open(_artFolder).IconPath);
+        }
+        catch (IOException error)
+        {
+            Log("Move shortcuts over: " + error.Message);
+        }
+    }
+
+    private static DirectShortcut Shortcut() => new(new ShellLinkWriter(),
+        [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs)]);
+
     // UPDATE NOW downloads, and installs as soon as that can happen; "Restart and update" is the second half alone.
     private async Task InstallUpdate()
     {
         if (_update is null) return;
+        var downloads = _update.State == UpdateState.Available;
+        if (downloads) _sessionFailed = false;
         await _update.DownloadAsync();
-        FinishUpdate();
+        // The game crashed meanwhile: its message and report stay, and the button finishes the update.
+        if (downloads && _sessionFailed) _update.WaitFor(null);
+        else FinishUpdate();
     }
 
     // Replaces the program files and restarts. Not while the game runs, setup works or the game files move: the update then
@@ -244,12 +272,15 @@ public partial class MainWindow : Window
         }
         if (GameSession.IsRunning(_gameExe))
         {
-            _home.Say("The update is downloaded. Close the game, then finish the update.");
+            // From here the player's press finishes it: tried again by itself, it would bring every page back to Home.
+            _update.WaitFor(null);
+            _home.Say("The update is downloaded. Close the game, or wait a moment if it was still preparing something, then finish the update.");
             _shell.OpenHome();
             Refresh();
             return;
         }
         var start = Updates.Restart(App.Options, update.Name);
+        Updates.LoadWhatRestartNeeds();
         // At once: from here this process's own exe is the new version's, and nothing more may be loaded from it.
         if (_update.Install(() => Process.Start(start)!.Dispose())) Environment.Exit(0);
         Refresh();
@@ -258,7 +289,7 @@ public partial class MainWindow : Window
     // The game files have moved, or setup is done. After a game it follows the shaders that session met (see Play).
     private void FinishWaitingUpdate()
     {
-        if (_update?.Waiting is not null && _home.Status != HomeStatus.GameRunning && !_location.Moving && !_flow.Busy) FinishUpdate();
+        if (_update?.Waiting is not null && !_flow.Busy && !_location.Moving && _home.Status != HomeStatus.GameRunning) FinishUpdate();
     }
 
     private async Task OpenSettings()
@@ -386,9 +417,7 @@ public partial class MainWindow : Window
         }
         try
         {
-            var shortcut = new DirectShortcut(new ShellLinkWriter(),
-                [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs)]);
-            shortcut.Create(_gameExe, DiscArtFolder.Open(_artFolder).IconPath);
+            Shortcut().Create(_gameExe, DiscArtFolder.Open(_artFolder).IconPath);
             _home.Say("Created the Top Spin 4 shortcut on your Desktop and in the Start menu. It starts the game with your saved settings.", good: true);
         }
         catch (IOException error)
@@ -467,6 +496,9 @@ public partial class MainWindow : Window
             await game.WaitForExitAsync();
             _home.SessionEnded(game.ExitCode);
         }
+        // Restarting for an update would take the crash message and its report away: the player finishes that one.
+        _sessionFailed = _home.Note is not null;
+        if (_sessionFailed) _update?.WaitFor(null);
         ReloadUnlocks();
         Show();
         Activate();
@@ -474,7 +506,7 @@ public partial class MainWindow : Window
         // Shaders the game met that the pack lacks join it now, so they are never converted live again.
         await _setupPage.AddTopUpsAsync();
         // An update that finished downloading during the game.
-        FinishUpdate();
+        if (!_sessionFailed) FinishUpdate();
     }
 
     // Reads the art folder and, if it changed since the last look (LauncherTheme.ArtStamp: another disc's art under the same

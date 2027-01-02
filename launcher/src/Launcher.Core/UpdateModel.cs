@@ -33,7 +33,8 @@ public sealed class UpdateModel(UpdateChecker checker, UpdateInstaller installer
     /// <summary>What a downloaded update waits for, when it can't be installed yet; null otherwise.</summary>
     public string? Waiting { get; private set; }
 
-    public void WaitFor(string reason)
+    /// <param name="reason">Null: for nothing, but the player finishes it.</param>
+    public void WaitFor(string? reason)
     {
         if (State != UpdateState.ReadyToInstall || Waiting == reason) return;
         Waiting = reason;
@@ -65,7 +66,7 @@ public sealed class UpdateModel(UpdateChecker checker, UpdateInstaller installer
     public async Task CheckAsync(bool asked)
     {
         if (State is UpdateState.Checking or UpdateState.Downloading or UpdateState.ReadyToInstall or UpdateState.Installing) return;
-        if (!asked && !ChecksAtStart) return;
+        if (!asked && (!ChecksAtStart || Update is not null)) return;
         var known = Update;
         Set(UpdateState.Checking);
         try

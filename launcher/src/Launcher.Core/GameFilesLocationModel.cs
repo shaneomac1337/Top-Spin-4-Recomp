@@ -44,7 +44,10 @@ public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLoc
     {
         get
         {
-            var free = $"{preparation.FreeBytes / Gigabyte:0.#} GB free on {Path.GetPathRoot(Folder)}";
+            var bytes = preparation.FreeBytes;
+            var place = Path.GetPathRoot(Folder);
+            // A network folder doesn't say (DriveDiskSpace).
+            var free = bytes == long.MaxValue ? $"On {place}" : $"{bytes / Gigabyte:0.#} GB free on {place}";
             return FilesPrepared ? free : $"{free}; setup needs about {preparation.NeededBytes / Gigabyte:0.#} GB";
         }
     }
