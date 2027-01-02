@@ -19,8 +19,7 @@ inline constexpr std::string_view kRendererClassic = "classic";
 inline constexpr std::string_view kRendererNative = "native";
 
 // The settings page's sections, in the order they are shown.
-// Profile holds text the in-game page cannot type, so only the Launcher shows it (settings_page.cpp
-// lists the in-game page's sections).
+// The in-game page leaves out Profile's gamertag, text it cannot type (page_model.h, Rows).
 enum class Section { kGraphics, kControls, kProfile };
 inline constexpr Section kSections[] = {Section::kGraphics, Section::kControls, Section::kProfile};
 
@@ -45,6 +44,35 @@ inline bool IsGamertag(std::string_view value) {
   return std::all_of(value.begin(), value.end(), [](char c) {
     return (unsigned char)c < 0x80 && (std::isalnum((unsigned char)c) || c == ' ');
   });
+}
+
+// The languages on the disc (ts4_language). Each is named in itself, so a player who reads no
+// English finds theirs. The id is the Xbox 360's language number, which the SDK gives the game
+// (user_language); the folder is the language's own on the disc, under Locale.
+inline constexpr std::string_view kLanguageKey = "ts4_language";
+struct Language {
+  std::string_view value, label;
+  int id;
+  std::string_view folder;
+};
+inline constexpr Language kLanguages[] = {
+    {"english", "English", 1, "Eng"},
+    {"german", "Deutsch", 3, "Ger"},
+    {"french", "Fran\xC3\xA7" "ais", 4, "Fre"},
+    {"spanish", "Espa\xC3\xB1ol", 5, "Spa"},
+    {"italian", "Italiano", 6, "Ita"},
+};
+inline constexpr const Language* FindLanguage(std::string_view value) {
+  for (const Language& language : kLanguages) {
+    if (language.value == value) return &language;
+  }
+  return nullptr;
+}
+inline constexpr const Language* FindLanguage(int id) {
+  for (const Language& language : kLanguages) {
+    if (language.id == id) return &language;
+  }
+  return nullptr;
 }
 
 struct Setting {
@@ -144,6 +172,9 @@ inline std::string ChoiceLabel(const Setting& setting, std::string_view value) {
   if (setting.kind == Setting::Kind::kBool) return value == "true" ? "On" : "Off";
   if (value.empty()) return "Not set";
   if (setting.kind == Setting::Kind::kText) return std::string(value);
+  if (setting.key == kLanguageKey) {
+    if (const Language* language = FindLanguage(value)) return std::string(language->label);
+  }
   if (setting.key.starts_with("ts4_pad_")) {
     for (size_t i = 0; i < pad::kInputCount; ++i) {
       if (pad::kInputs[i].name == value) {
@@ -226,6 +257,11 @@ inline const std::vector<Setting>& PlayerSettings() {
        "Gamertag: the name the game shows for your profile, up to 15 letters, digits and "
        "spaces. Your saves stay where they are. Takes effect at the next start",
        Section::kProfile, "Gamertag", 10},
+      {kLanguageKey, Setting::Kind::kChoice, "english",
+       {"english", "german", "french", "spanish", "italian"},
+       "Language: the game's menus and other text, in the languages on your disc. Takes effect at "
+       "the next start",
+       Section::kProfile, "Language", 20},
     };
     std::vector<std::string_view> inputs;
     for (const pad::InputInfo& info : pad::kInputs) inputs.push_back(info.name);

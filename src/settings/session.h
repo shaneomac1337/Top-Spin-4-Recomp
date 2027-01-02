@@ -56,6 +56,10 @@ inline LoadReport StartSession(const std::filesystem::path& path, bool safe_star
   for (const Setting& setting : PlayerSettings()) {
     if (IsLaunchOption(setting.key)) session.pinned.insert(std::string(setting.key));
   }
+  // --user_language sets the language itself and wins for its session (ApplyLanguage).
+  if (rex::cvar::GetFlagSource("user_language") == rex::cvar::Source::kCommandLine) {
+    session.pinned.insert(std::string(kLanguageKey));
+  }
   BeginSession(std::move(session));
   return report;
 }

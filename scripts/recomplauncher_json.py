@@ -25,11 +25,12 @@ PRESETS = "graphics_preset"
 PAGE = [
     ("Graphics", [PRESETS, "ts4_resolution_scale", "ts4_aspect_ratio", "ts4_cutaways_60"],
      ["ts4_msaa", "ts4_anisotropic_filtering", "ts4_sharpening", "ts4_fix_glitches"]),
+    ("Profile", ["ts4_language"], []),
     ("Controls", ["mnk_mode"], ["mnk_mouse"]),
 ]
 LEFT_OUT = {
     "ts4_renderer",   # players no longer choose it: Classic is for comparing
-    "ts4_gamertag",   # free text, which RecompLauncher's page has no field for: our Launcher or F4 in game
+    "ts4_gamertag",   # free text, which RecompLauncher's page has no field for: our Launcher
 }
 
 # The page wants one short sentence; the game's own help has room for more.
@@ -44,6 +45,7 @@ HELP = {
     "ts4_fix_glitches": "Removes glitches the Xbox 360 game has too, like the white flash after a loading screen.",
     "mnk_mode": "Play with the keyboard. A controller still works too.",
     "mnk_mouse": "The mouse moves the right stick.",
+    "ts4_language": "The language of the game's menus and other text.",
 }
 
 # RecompLauncher's name for a key, to the game's (.tools/rexglue-source/src/ui/keybinds.cpp).

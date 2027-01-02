@@ -57,13 +57,15 @@ In either Settings page, press A (or Enter) on a row to change it. To remap a ke
 
 Your **gamertag**, the name the game shows for your profile, is on the Launcher's **Profile** tab: type it and press Enter. It can have up to 15 letters, digits and spaces, starts with a letter, and shows from the next start. Your saves stay where they are.
 
+The game's **language** is on the same tab, in the Launcher and in the game: English, German, French, Spanish or Italian. It changes from the next start. The Launcher itself is in English, so its Achievements page shows the English names.
+
 ## Achievements
 
 The Launcher's **Achievements** page lists every achievement on your disc. The ones you have earned come first, newest first, with the date you earned them; locked ones are greyed out with a padlock and say how to earn them. When you earn one in the game, an "Achievement unlocked" notice slides in at the bottom of the screen. Your unlocks are saved in the game folder (`userdata\achievements`).
 
 ## If the game will not start
 
-Open the Launcher and use **Safe start** under "Trouble starting?". It runs one session with every setting at the original game's behaviour, and leaves your Settings file unchanged.
+Open the Launcher and use **Safe start** under "Trouble starting?". It runs one session with every setting at the original game's behaviour and the game in English, and leaves your Settings file unchanged.
 
 If the game says it can't run on your graphics card, Safe start won't help: that card lacks a Vulkan feature the game needs. Update the graphics driver. On a PC with two graphics cards, the game uses the discrete one.
 

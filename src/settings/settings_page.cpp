@@ -246,12 +246,14 @@ SettingsModel BuildModel() {
   context.renderer = std::string(topspin4::native::IsEnabled() ? kRendererNative : kRendererClassic);
   context.pinned = g.session.pinned;
   context.safe_start = g.session.safe_start;
-  context.sections = {Section::kGraphics, Section::kControls};
+  context.sections = {Section::kGraphics, Section::kControls, Section::kProfile};
   ValueMap in_effect;
   for (const Setting& setting : PlayerSettings()) {
     in_effect[std::string(setting.key)] = rex::cvar::GetFlagByName(setting.key);
   }
-  return SettingsModel(std::move(context), g.session.file_values, std::move(in_effect));
+  ValueMap file_values = g.session.file_values;
+  ShowGameLanguage(int(rex::cvar::Query<uint32_t>("user_language")), file_values, in_effect);
+  return SettingsModel(std::move(context), std::move(file_values), std::move(in_effect));
 }
 
 // Registered with the ImGui drawer only while the page is open or waiting for the pad to be

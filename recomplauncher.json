@@ -325,6 +325,47 @@
       "advanced": true
     },
     {
+      "id": "ts4_language",
+      "label": "Language",
+      "help": "The language of the game's menus and other text.",
+      "group": "Profile",
+      "choices": [
+        {
+          "label": "English",
+          "set": {
+            "ts4_language": "\"english\""
+          }
+        },
+        {
+          "label": "Deutsch",
+          "set": {
+            "ts4_language": "\"german\""
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "ts4_language": "\"french\""
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "ts4_language": "\"spanish\""
+          }
+        },
+        {
+          "label": "Italiano",
+          "set": {
+            "ts4_language": "\"italian\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_language": "\"english\""
+      }
+    },
+    {
       "id": "mnk_mode",
       "label": "Keyboard and Mouse",
       "help": "Play with the keyboard. A controller still works too.",

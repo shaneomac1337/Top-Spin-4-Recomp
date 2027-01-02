@@ -47,6 +47,7 @@ REXCVAR_DECLARE(std::string, ts4_renderer);
 REXCVAR_DECLARE(std::string, ts4_input_script);
 REXCVAR_DECLARE(bool, safe);
 REXCVAR_DECLARE(std::string, ts4_gamertag);
+REXCVAR_DECLARE(std::string, ts4_language);
 
 class TopSpin4App : public rex::ReXApp {
  public:
@@ -158,6 +159,7 @@ class TopSpin4App : public rex::ReXApp {
                      setting.key, flag->default_value, setting.default_value);
       }
     }
+    ApplyLanguage();
     if (report.file == settings::LoadReport::File::kLoaded) {
       REXLOG_INFO("Settings: {} (version {})", settings::Utf8(path), report.file_version);
       if (report.rewritten) {
@@ -285,6 +287,31 @@ class TopSpin4App : public rex::ReXApp {
                                   [this](std::function<void()> function) {
                                     app_context().CallInUIThread(std::move(function));
                                   });
+  }
+
+  // The player's language, before the game's executable loads: the SDK reads the achievements' names
+  // then. Left alone while the player never chose one, so REX_USER_LANGUAGE still works for those
+  // who set it before there was a setting; the setting wins once used. --user_language wins for
+  // its session, as every Launch option.
+  void ApplyLanguage() {
+    namespace settings = topspin4::settings;
+    if (rex::cvar::GetFlagSource(settings::kLanguageKey) == rex::cvar::Source::kDefault) return;
+    if (rex::cvar::GetFlagSource("user_language") == rex::cvar::Source::kCommandLine &&
+        !settings::IsLaunchOption(settings::kLanguageKey)) {
+      REXLOG_INFO("Language: --user_language wins over the setting");
+      return;
+    }
+    const std::string& value = REXCVAR_GET(ts4_language);
+    const settings::Language* language = settings::FindLanguage(value);
+    std::error_code error;
+    if (!language) {
+      REXLOG_WARN("ts4_language \"{}\" is not one of the game's languages; ignoring it", value);
+    } else if (!std::filesystem::is_directory(game_data_root() / "Locale" / language->folder, error)) {
+      REXLOG_WARN("Language: the game files have no {}; ignoring it", value);
+    } else {
+      rex::cvar::SetFlagByName("user_language", std::to_string(language->id));
+      REXLOG_INFO("Language: {}", value);
+    }
   }
 
   // The game relaunches itself to go back to the title screen; a new copy follows this one.
