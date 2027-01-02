@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using TopSpin4.Launcher.Core;
@@ -40,6 +41,7 @@ public sealed class SettingsPageTests : IDisposable
         Click(window, Radio(page, "Deutsch"));
 
         Assert.Equal(("Ace", "german"), Saved());
+        Assert.StartsWith("Gamertag saved", Text(page, "StatusText").Text);
         Assert.True(Radio(page, "Deutsch").IsChecked);
     });
 
@@ -79,6 +81,37 @@ public sealed class SettingsPageTests : IDisposable
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         Settle();
         Assert.Equal("User", Saved().Gamertag);
+    });
+
+    [Fact]
+    public Task A_gamertag_that_could_not_be_written_is_saved_on_the_next_try() => OnProfile((window, page) =>
+    {
+        Directory.CreateDirectory(SettingsFile);   // in the file's place, so the write fails
+        Type(window, page, "Ace");
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Settle();
+        Assert.True(Text(page, "ErrorText").IsVisible);
+
+        Directory.Delete(SettingsFile);
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Settle();
+        Assert.Equal("Ace", Saved().Gamertag);
+        Assert.False(Text(page, "ErrorText").IsVisible);
+    });
+
+    [Fact]
+    public Task A_message_shows_once_a_scroll_has_taken_the_pointer() => OnProfile((window, page) =>
+    {
+        var at = Radio(page, "Deutsch").TranslatePoint(new Point(5, 5), window)!.Value;
+        IPointer? pointer = null;
+        window.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Tunnel, handledEventsToo: true);
+        window.MouseDown(at, MouseButton.Left);
+        pointer!.Capture(null);   // as the scroll gesture does; the release never comes
+        Type(window, page, "9Lives");
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Settle();
+
+        Assert.True(Text(page, "ErrorText").IsVisible);
     });
 
     private Task OnProfile(Action<Window, SettingsPage> test) => Session.Dispatch(async () =>

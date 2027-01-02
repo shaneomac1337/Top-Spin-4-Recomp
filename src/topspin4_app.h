@@ -298,7 +298,7 @@ class TopSpin4App : public rex::ReXApp {
     if (rex::cvar::GetFlagSource(settings::kLanguageKey) == rex::cvar::Source::kDefault) return;
     if (rex::cvar::GetFlagSource("user_language") == rex::cvar::Source::kCommandLine &&
         !settings::IsLaunchOption(settings::kLanguageKey)) {
-      REXLOG_INFO("Language: --user_language is given, so the setting waits for the next start");
+      REXLOG_INFO("Language: --user_language wins over the setting");
       return;
     }
     const std::string& value = REXCVAR_GET(ts4_language);

@@ -29,7 +29,7 @@ public partial class SettingsPage : UserControl
     private string? _focusAfterDraw;
     private string? _captureKey;
     private bool _focusKeyboard;
-    private bool _pointerDown;
+    private IPointer? _pressed;
     private bool _messagesWaiting;
     // Text the game refused, by row: the redrawn box shows it again so the player can correct it.
     private readonly Dictionary<string, string> _refusedText = [];
@@ -100,10 +100,10 @@ public partial class SettingsPage : UserControl
     // The change was written (or refused): say why when it was not, and show what the file holds now.
     private void Apply(SettingChange change)
     {
-        // A refused gamertag is still in its box, so its reason stays too.
-        _error = change != SettingChange.Saved ? SettingsStore.Describe(change)
-            : _refusedText.Count > 0 ? GamertagRule : null;
-        _notice = null;
+        // The click that left the gamertag box: what became of the gamertag was not shown yet, so it stays.
+        if (change != SettingChange.Saved) _error = SettingsStore.Describe(change);
+        else if (!_messagesWaiting) _error = Refusal;
+        if (!_messagesWaiting) _notice = null;
         // Every change draws the tab again, which drops the control that was just pressed: Draw puts focus back on its twin.
         if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is RadioButton { Tag: string key } focused)
         {
@@ -148,6 +148,7 @@ public partial class SettingsPage : UserControl
     /// <summary>Called on every poll: a capture that is not answered in time is cancelled.</summary>
     public void Tick()
     {
+        if (_messagesWaiting) ShowMessages();
         if (!_capture.Waiting) return;
         if (!IsVisible) _capture.Cancel();
         else _capture.Expire(Environment.TickCount64);
@@ -163,7 +164,7 @@ public partial class SettingsPage : UserControl
         if (captured is not null && _model is { } model)
         {
             var result = model.Bind(captured.Row, captured.Value);
-            _error = result.Change == SettingChange.Saved ? null : SettingsStore.Describe(result.Change);
+            _error = result.Change == SettingChange.Saved ? Refusal : SettingsStore.Describe(result.Change);
             _notice = result.Clashes.Count == 0 ? null : string.Join(" ", result.Clashes);
         }
         _focusAfterDraw = _captureKey;
@@ -171,6 +172,9 @@ public partial class SettingsPage : UserControl
     }
 
     private const string GamertagRule = "A gamertag is 1 to 15 letters, digits and spaces, starting with a letter.";
+
+    // A refused gamertag is still in its box, so its reason stays whatever else the player changes.
+    private string? Refusal => _refusedText.Count > 0 ? GamertagRule : null;
 
     /// <summary>
     /// Follows the mouse button over the whole window. A message appears above the rows and moves them, so one that comes up
@@ -190,20 +194,21 @@ public partial class SettingsPage : UserControl
         if (e.Root is not InputElement root) return;
         root.RemoveHandler(PointerPressedEvent, OnWindowPressed);
         root.RemoveHandler(PointerReleasedEvent, OnWindowReleased);
-        _pointerDown = false;
+        _pressed = null;
     }
 
-    private void OnWindowPressed(object? sender, PointerPressedEventArgs e) => _pointerDown = true;
+    private void OnWindowPressed(object? sender, PointerPressedEventArgs e) => _pressed = e.Pointer;
 
     private void OnWindowReleased(object? sender, PointerReleasedEventArgs e)
     {
-        _pointerDown = false;
+        _pressed = null;
         if (_messagesWaiting) ShowMessages();
     }
 
     private void ShowMessages()
     {
-        _messagesWaiting = _pointerDown;
+        // A finger that scrolls never releases here, but it no longer holds a control either (Tick looks again).
+        _messagesWaiting = _pressed?.Captured is not null;
         if (_messagesWaiting || _model is not { } model) return;
         StatusText.IsVisible = !string.IsNullOrEmpty(_notice);
         StatusText.Text = _notice;
@@ -253,7 +258,7 @@ public partial class SettingsPage : UserControl
                 _focusKeyboard = reset.Classes.Contains(":focus-visible");
                 _capture.Cancel();
                 var change = model.Choose(row, "");
-                _error = change == SettingChange.Saved ? null : SettingsStore.Describe(change);
+                _error = change == SettingChange.Saved ? Refusal : SettingsStore.Describe(change);
                 _notice = change == SettingChange.Saved ? "Controls are back to the original layout." : null;
                 _focusAfterDraw = row.Key;
                 Draw();
@@ -278,7 +283,7 @@ public partial class SettingsPage : UserControl
                     _capture.Begin(row, Environment.TickCount64);
                     _captureKey = row.Key;
                     _notice = null;
-                    _error = null;
+                    _error = Refusal;
                 }
                 _focusAfterDraw = row.Key;
                 Draw();
@@ -311,8 +316,8 @@ public partial class SettingsPage : UserControl
                     return;
                 }
                 if (box.Text == tried) return;
-                tried = box.Text;
                 var change = model.Choose(row, box.Text ?? "");
+                tried = change == SettingChange.Refused ? box.Text : null;
                 if (change == SettingChange.Refused) _refusedText[row.Key] = box.Text ?? "";
                 else _refusedText.Remove(row.Key);
                 if (change == SettingChange.Saved) value = box.Text ?? "";
