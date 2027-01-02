@@ -160,7 +160,7 @@ Then:
 4. Pick your disc image and Title Update 1, and wait for setup to finish.
 5. Press Play.
 
-Updating from 1.0.6 or older? Extract the new zip to a new folder next to the old one and start
+Updating from 1.0.5 or older? Extract the new zip to a new folder next to the old one and start
 the Launcher there: it offers to take over your game, saves and settings, without the disc image.
 From 1.1.0 on, the Launcher updates itself.
 

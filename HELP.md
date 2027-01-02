@@ -23,7 +23,7 @@ Title Update 1 is a content package your console stored when it downloaded the u
 
 **From 1.1.0 on**, the Launcher looks for a new version when it starts and shows it above **Play**, with what changed. Open it and choose **Update now**: it downloads the new version, checks it, swaps the program files and starts again. Your game files, saves and settings stay where they are. Nothing is downloaded or installed until you choose it. To stop it looking, turn off the check under **Settings**, **Updates**; you can still check by hand there.
 
-**From 1.0.6 or older**, the Launcher has no updater yet, so this one time:
+**From 1.0.5 or older**, the Launcher has no updater yet, so this one time:
 
 1. Download the new zip and extract it to a new folder, next to the old one.
 2. Start `topspin4-launcher.exe` in the new folder. It finds the old folder by itself, or you can pick it with **Choose its folder...**.

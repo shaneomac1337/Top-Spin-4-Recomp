@@ -4,6 +4,8 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-02
+
 ### Added
 
 - The Launcher updates itself. It looks for a new version when it starts, shows what changed, and installs it when you choose Update now. The download is checked against the SHA-256 GitHub lists, your game files, saves and settings stay, and if the swap fails the old version is put back. Nothing is installed without you, and the check can be turned off under Settings, Updates.
@@ -15,11 +17,11 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 - With a controller, long pages scroll as you move down, so every button and all the text can be reached.
 
-## [1.0.6] - 2027-01-01
-
 ### Fixed
 
 - A rare crash just after the title screen, while the main game loads. The game closes its sound there and opens it again, and a sound callback that was still running could use memory the game had already freed. Closing now waits for it. Found from a player's crash report (issue #28); forcing the same timing crashed the old version and not this one.
+- Moving the game files while the Launcher prepared shaders could leave the new place without them. Change… now waits until the preparing is done.
+- In the Launcher's Settings, Change… for the game files could not be reached with a controller on the Profile tab.
 
 ## [1.0.5] - 2027-01-01
 
