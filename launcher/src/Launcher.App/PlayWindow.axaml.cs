@@ -69,8 +69,11 @@ public partial class PlayWindow : Window
             if (e.Key == Key.Escape) Close();
         };
         // The pad: A on Stop, or B. A button still held from pressing Play in the other launcher doesn't count.
+        var ticks = 0;
         _padTimer.Tick += (_, _) =>
         {
+            // Proton can wipe the window white just after it opens, and it stays so until something visible is drawn again.
+            if (++ticks % 15 == 0) TitleText.InvalidateVisual();
             var state = IsActive && XInputPad.TryRead(out var read) ? read : default;
             _padReleased |= IsActive && state.Buttons == 0;
             if (_pad.Update(state, Environment.TickCount64) is PadAction.Back or PadAction.Accept && _padReleased) Close();
@@ -87,8 +90,7 @@ public partial class PlayWindow : Window
     public void Show(double fraction, string text)
     {
         if (!StopButton.IsEnabled) return;
-        // Until something is built there is nothing to measure. The moving bar also keeps the window drawn: under Proton one
-        // that never changes stays white.
+        // Until something is built there is nothing to measure.
         Bar.IsIndeterminate = !EasySetup.IsBuilding(fraction);
         Bar.Value = fraction;
         StepText.Text = text;
