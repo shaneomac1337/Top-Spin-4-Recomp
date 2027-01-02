@@ -29,7 +29,7 @@ Title Update 1 is a content package your console stored when it downloaded the u
 2. Start `topspin4-launcher.exe` in the new folder. It finds the old folder by itself, or you can pick it with **Choose its folder...**.
 3. Choose **Use this game**. Your game, saves and settings come along, and you don't need the disc image again.
 
-Play from the new folder from then on, and delete the old one once the new one works. On Windows the game files usually move over at once; on another drive, and on Linux or a Steam Deck, about 6 GB is copied first, which takes a few minutes.
+Play from the new folder from then on, and delete the old one once the new one works (not if you extracted the new one inside it: that would delete both). A Top Spin 4 shortcut you made follows along. On Windows the game files usually move over at once; on another drive, and on Linux or a Steam Deck, about 6 GB is copied first, which takes a few minutes.
 
 You can also extract the new zip and copy its files over the old folder, replacing them. That keeps everything too.
 
@@ -37,7 +37,7 @@ The first start after an update can take a few minutes while the game's shaders 
 
 ## RecompLauncher
 
-[RecompLauncher](https://recomplauncher.com) can set the game up, start it, change its settings and back up your saves. It also installs new versions, so the Launcher's own updater is off there. Your gamertag is the one setting it can't show: change it in this Launcher, which is `topspin4-launcher.exe` in the game's folder.
+[RecompLauncher](https://recomplauncher.com) can set the game up, start it, change its settings and back up your saves. It also installs new versions, so the Launcher's own updater is off for a game it keeps. Your gamertag is the one setting it can't show: change it in this Launcher, which is `topspin4-launcher.exe` in the game's folder.
 
 If you already played before RecompLauncher could set the game up, it asks once for your disc image and Title Update 1. Nothing is copied again, and your saves and settings stay. If you no longer have the files, choose **Skip Easy Setup**: Play then opens this Launcher, and the game works as before.
 
