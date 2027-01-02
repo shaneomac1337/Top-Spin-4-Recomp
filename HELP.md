@@ -39,6 +39,8 @@ The first start after an update can take a few minutes while the game's shaders 
 
 [RecompLauncher](https://recomplauncher.com) can set the game up, start it, change its settings and back up your saves. It also installs new versions, so the Launcher's own updater is off there. Your gamertag is the one setting it can't show: change it in this Launcher, which is `topspin4-launcher.exe` in the game's folder.
 
+If you already played before RecompLauncher could set the game up, it asks once for your disc image and Title Update 1. Nothing is copied again, and your saves and settings stay. If you no longer have the files, choose **Skip Easy Setup**: Play then opens this Launcher, and the game works as before.
+
 ## Changing settings
 
 Every setting is in the Launcher's **Settings**, one tab per section, so you can set the game up before you play. You can also change them in the game, while playing, on its own Settings page (all but the gamertag):
