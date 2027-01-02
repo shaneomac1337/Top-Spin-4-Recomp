@@ -128,20 +128,28 @@ public sealed class SetupFlow
     public SetupProgress? Progress { get; private set; }
 
     /// <summary>One value for all of setup, 0 to 1, that never goes back.</summary>
-    public double ProgressFraction => _overall?.Fraction ?? 0;
+    public double ProgressFraction => _overall?.Fraction ?? Taking?.Fraction ?? 0;
 
     /// <summary>The progress bar can't say how far along it is (a check, or starting).</summary>
-    public bool ProgressIsIndeterminate => _overall?.IsIndeterminate ?? true;
+    public bool ProgressIsIndeterminate => _overall?.IsIndeterminate ?? Taking is null or { BytesDone: 0 };
+
+    /// <summary>The step setup is on, in the player's words.</summary>
+    public string StepText => _stepLabel ?? "Starting";
+
+    /// <summary>The time the step that runs still needs, when it can tell.</summary>
+    public TimeSpan? TimeLeft => _overall is null ? Taking?.TimeLeft : _overall.IsIndeterminate ? null : _overall.TimeLeft;
+
+    // The copy of an older install's files, the one step that is not part of setup's own bands.
+    private SetupProgress? Taking => Progress is { Step: SetupStep.MovingFiles } progress ? progress : null;
 
     /// <summary>One line under the progress bar: the step, how far all of setup has come and the time left.</summary>
     public string ProgressText
     {
         get
         {
-            var step = _stepLabel ?? "Starting";
-            if (ProgressIsIndeterminate) return step;
-            var line = $"{step}  {(int)(ProgressFraction * 100)}%";
-            if (_overall?.TimeLeft is { } left) line += ", " + SetupProgress.TimeLeftText(left);
+            if (ProgressIsIndeterminate) return StepText;
+            var line = $"{StepText}  {(int)(ProgressFraction * 100)}%";
+            if (TimeLeft is { } left) line += ", " + SetupProgress.TimeLeftText(left);
             return line;
         }
     }
@@ -357,6 +365,86 @@ public sealed class SetupFlow
         _packProblem = PackProblem();
         _pipelineRebuild = PipelineCheck();
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Takes over an older install: its saves and settings first (they are small, and matter most), then its game files.
+    /// Then the flow is Ready, or runs the shader and pipeline steps the new version needs.
+    /// </summary>
+    /// <param name="userDataRoot">This install's user data folder.</param>
+    /// <returns>What to tell the player once the game is ready; null when it did not get there (<see cref="Message"/> says why).</returns>
+    public async Task<string?> TakeOverAsync(OlderInstall older, string userDataRoot, GameFilesLocation location, CancellationToken cancel)
+    {
+        if (Phase is not (SetupPhase.NeedsInputs or SetupPhase.Failed)) return null;
+        Phase = SetupPhase.Preparing;
+        Message = null;
+        MessageDetails = null;
+        Error = null;
+        Progress = null;
+        _overall = null;
+        _stepLabel = "Taking over your saves and settings";
+        Changed?.Invoke();
+        var progress = new SyncProgress(report =>
+        {
+            Progress = report;
+            _stepLabel = report.Step == SetupStep.MovingFiles ? "Copying your game files" : StepLabel(report.Step);
+            Changed?.Invoke();
+        });
+        var savesTaken = false;
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (GameSession.IsRunning(Path.Combine(older.Folder, LaunchArguments.GameExeName)))
+                    throw new SetupException(SetupError.NoPermission, "Top Spin 4 is running from the old folder. Close it, then try again.");
+                savesTaken = older.CopyUserData(userDataRoot, cancel);
+                if (older.GameFilesStay)
+                {
+                    location.Record(older.GameFilesRoot);
+                    _preparation.Relocate(older.GameFilesRoot);
+                }
+                else _preparation.TakeFrom(older.GameFilesRoot, progress, cancel);
+            }, CancellationToken.None);
+            Prepared = _preparation.Existing();
+        }
+        catch (SetupException problem)
+        {
+            Error = problem.Error;
+            Message = problem.Reason;
+            MessageDetails = problem.Details;
+            _log?.Invoke("Takeover failed: " + problem.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            Message = "Stopped. Nothing is lost: try again and it carries on where it left off.";
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Message = "The old folder could not be taken over: " + problem.Message;
+            _log?.Invoke("Takeover failed: " + problem);
+        }
+        Progress = null;
+        _packProblem = PackProblem();
+        _pipelineRebuild = PipelineCheck();
+        Disc = Fresh(_preparation.NeedsDisc);
+        TitleUpdate = Fresh(_preparation.NeedsTitleUpdate);
+        if (Prepared is null)
+        {
+            Phase = Message is null ? SetupPhase.NeedsInputs : SetupPhase.Failed;
+            Changed?.Invoke();
+            return null;
+        }
+        // The shader step starts right here, so the setup rows never flash up in between.
+        Phase = SetupPhase.NeedsInputs;
+        if (WantsRebuild) await PrepareAsync(cancel);
+        else
+        {
+            Phase = SetupPhase.Ready;
+            Changed?.Invoke();
+        }
+        return (savesTaken ? "Your game, saves and settings are here now." : "Your game files are here now. This folder already had saves, so it kept its own.")
+            + (older.GameFilesStay ? $" The game files stay in {older.GameFilesRoot}." : "")
+            + (savesTaken ? $" You no longer need the old folder: {older.Folder}" : $" The other saves are still in {older.UserDataFolder}");
     }
 
     private PipelineRebuild PipelineCheck() =>

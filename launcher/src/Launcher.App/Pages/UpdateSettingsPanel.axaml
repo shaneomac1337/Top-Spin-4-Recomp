@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TopSpin4.Launcher.Pages.UpdateSettingsPanel">
+  <!-- The Updates card on the Settings page. Drawn from UpdateModel. -->
+  <StackPanel Spacing="8">
+    <TextBlock Classes="rowtitle" Text="Look for updates when the Launcher opens" />
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <RadioButton x:Name="OffRadio" GroupName="launcher-updates" Content="Off" />
+      <RadioButton x:Name="OnRadio" GroupName="launcher-updates" Content="On" />
+    </StackPanel>
+    <TextBlock Classes="small" Text="Asks GitHub for the newest version. Nothing is installed until you press Update." />
+    <StackPanel Orientation="Horizontal" Spacing="14">
+      <Button x:Name="CheckButton" Classes="secondary" />
+      <TextBlock x:Name="ResultText" Classes="body" VerticalAlignment="Center" MaxWidth="620" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

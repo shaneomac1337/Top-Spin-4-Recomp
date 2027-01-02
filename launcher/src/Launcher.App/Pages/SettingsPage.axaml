@@ -15,6 +15,8 @@
                AutomationProperties.LiveSetting="Assertive" />
     <TabControl x:Name="Tabs" IsVisible="False" />
     <TextBlock x:Name="InGameNoteText" Classes="small" TextAlignment="Left" />
+    <!-- The Launcher's own updates (UpdateSettingsPanel); hidden when another launcher keeps the game up to date. -->
+    <Border x:Name="UpdatesCard" Classes="card" IsVisible="False" />
     <!-- Where the game files are, with Change…: added by the code behind of the window (GameFilesLocationPanel). -->
     <Border Classes="card">
       <StackPanel Spacing="8">

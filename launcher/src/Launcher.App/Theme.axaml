@@ -94,6 +94,14 @@
     </Setter>
   </Style>
 
+  <Style Selector="RadioButton">
+    <Setter Property="FontSize" Value="18" />
+  </Style>
+
+  <Style Selector="ProgressBar">
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+
   <!-- The big button: Play, and Set up. -->
   <Style Selector="Button.play">
     <Setter Property="Background" Value="{StaticResource AccentBrush}" />

@@ -265,6 +265,23 @@ public sealed class SetupFlowShadersTests : IDisposable
     }
 
     [Fact]
+    public async Task A_direct_Play_starts_even_when_the_shaders_of_the_last_session_cannot_be_added()
+    {
+        var flow = await Chosen(Flow());
+        await flow.PrepareAsync(Token);
+        var topUps = Path.Combine(Cache, "cache", ShaderPreparation.TopUpFolderName);
+        Directory.CreateDirectory(topUps);
+        var met = TestArc.Container(vertex: false, 2, seed: 7);
+        File.WriteAllBytes(Path.Combine(topUps, ShaderContainer.Of(met).Name + ".bin"), met);
+        _converter.Failure = "XenosRecomp is blocked.";
+        var output = new StringWriter();
+
+        Assert.Null(await new EasySetup(flow, output).PrepareForPlayAsync(Token));
+
+        Assert.NotNull(flow.ShaderFailure);
+    }
+
+    [Fact]
     public async Task After_a_session_the_shaders_the_game_met_join_the_pack_and_the_pipelines_follow()
     {
         var runner = new FakePipelineRunner();

@@ -32,6 +32,7 @@ public partial class HomePage : UserControl
         TroubleHeading.Text = HomeModel.TroubleStartingHeading;
         WhatsNewList.ItemsSource = Showcase.WhatsNew.Select(line => "•  " + line).ToList();
         PlayButton.Click += (_, _) => PlayPressed?.Invoke();
+        UpdateButton.Click += (_, _) => UpdatePressed?.Invoke();
         AllAchievementsButton.Click += (_, _) => AchievementsPressed?.Invoke();
         foreach (var action in Enum.GetValues<HomeAction>()) Button(action);
         foreach (var action in home.TroubleStartingActions) TroubleHost.Children.Add(_buttons[action]);
@@ -44,6 +45,7 @@ public partial class HomePage : UserControl
 
     public event Action? PlayPressed;
     public event Action? AchievementsPressed;
+    public event Action? UpdatePressed;
     public event Action<HomeAction>? ActionPressed;
 
     /// <summary>The logo from the player's disc in the hero; null shows the Launcher's own wordmark.</summary>
@@ -159,11 +161,14 @@ public partial class HomePage : UserControl
         StatusText.Text = _home.StatusLine;
         NoteText.Text = _home.Note;
         NoteText.IsVisible = _home.Note is not null;
+        NoteText.Classes.Set("error", !_home.NoteIsGood);
+        NoteText.Classes.Set("body", _home.NoteIsGood);
         ShowActions();
         var safe = _buttons[HomeAction.SafeStart];
         safe.IsEnabled = _home.CanPlay;
         // Safe start is the way back into the game after a failure: it moves up under the note.
         var host = _home.SafeStartProminent ? ProminentHost : TroubleHost;
+        TroubleHeading.IsVisible = !_home.SafeStartProminent;
         if (safe.Parent != host)
         {
             (safe.Parent as Panel)?.Children.Remove(safe);
@@ -171,6 +176,27 @@ public partial class HomePage : UserControl
             if (_home.SafeStartProminent) safe.Classes.Add("attention");
             else safe.Classes.Remove("attention");
         }
+    }
+
+    /// <summary>The update line over PLAY: only while there is one, or while it downloads.</summary>
+    public void ShowUpdate(UpdateModel? model)
+    {
+        UpdateHost.IsVisible = model?.Update is not null;
+        if (model?.Update is not { } update) return;
+        UpdateText.Text = model.State switch
+        {
+            UpdateState.Downloading => model.ProgressText,
+            UpdateState.ReadyToInstall or UpdateState.Installing => $"Version {update.Name} is downloaded.",
+            _ when model.Problem is not null => $"The update to {update.Name} did not work.",
+            _ => $"Version {update.Name} is out.",
+        };
+        UpdateButton.Content = model.State switch
+        {
+            UpdateState.Downloading => "Show",
+            UpdateState.ReadyToInstall or UpdateState.Installing => "Finish the update",
+            _ when model.Problem is not null => "See why",
+            _ => "See what's new",
+        };
     }
 
     // The tools; the crash report joins them after a crash. Rebuilt only when the list changes, so focus stays put.

@@ -34,6 +34,11 @@
       </StackPanel>
 
       <StackPanel Grid.Row="2" Spacing="12" HorizontalAlignment="Left" MaxWidth="760">
+        <!-- A newer version is out. Quieter than PLAY, which it never stands in the way of. -->
+        <StackPanel x:Name="UpdateHost" Orientation="Horizontal" Spacing="16" IsVisible="False">
+          <TextBlock x:Name="UpdateText" Classes="body" FontWeight="Bold" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          <Button x:Name="UpdateButton" Classes="secondary" />
+        </StackPanel>
         <TextBlock x:Name="NoteText" Classes="error" IsVisible="False" MaxWidth="620" HorizontalAlignment="Left"
                    AutomationProperties.LiveSetting="Assertive" />
         <!-- Safe start moves here after a GPU failure or a crash. -->
