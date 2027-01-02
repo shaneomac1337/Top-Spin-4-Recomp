@@ -31,8 +31,9 @@ before starting.
 - **Issue #24, keyboard aiming.** Keys push the left stick 100% (`mnk_input_driver.cpp:310`). Add a
   half-tilt key the player can bind.
 - **Issue #12, our own text in other languages.** The game's language is a setting now
-  (`ts4_language`). The Launcher, the in-game settings page and the menu rows PC SETTINGS and EXIT TO
-  DESKTOP (`src/settings/main_menu_rows.h:23`) are English only.
+  (`ts4_language`). The Launcher (with its achievement names), the in-game settings page, the
+  "Achievement unlocked" title and the menu rows PC SETTINGS and EXIT TO DESKTOP
+  (`src/settings/main_menu_rows.h:23`) are English only.
 - **Issue #4, below 720p.** 480p and 540p for weak GPUs; Resolution scale starts at 1x.
 - **Issue #18, slower with time.** The 1.0.2 log (GTX 1660 Ti) holds 60 fps for 8 minutes, but private
   memory grows from 2.2 to 3.4 GB in it. Asked for a 1.1.0 log taken while it is slow.

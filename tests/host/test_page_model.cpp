@@ -201,3 +201,24 @@ TEST_CASE("The left stick moves like the D-pad, and a held direction repeats") {
   page.Update(Pad{0, 0, -30000}, 700);
   CHECK(page.selected_index() == 2);
 }
+
+TEST_CASE("The Language row shows the game's language, also when only REX_USER_LANGUAGE set it") {
+  const auto language = [](int user_language, ValueMap file_values) {
+    ModelContext context = Context();
+    context.sections = {Section::kProfile};
+    context.applies = [](std::string_view) -> std::optional<Applies> { return Applies::kNextStart; };
+    ValueMap in_effect = Defaults();
+    ShowGameLanguage(user_language, file_values, in_effect);
+    return SettingsModel(std::move(context), std::move(file_values), std::move(in_effect))
+        .Rows(Section::kProfile)
+        .at(0);
+  };
+  CHECK(language(1, {}).value == "english");
+  const Row spanish = language(5, {});
+  CHECK(spanish.value == "spanish");
+  CHECK_FALSE(spanish.pending);
+  const Row saved = language(5, {{"ts4_language", "german"}});
+  CHECK(saved.value == "german");
+  CHECK(saved.pending);
+  CHECK(language(2, {}).value == "english");  // Japanese: not on the disc
+}

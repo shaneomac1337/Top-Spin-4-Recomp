@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -27,6 +29,8 @@ public partial class SettingsPage : UserControl
     private string? _focusAfterDraw;
     private string? _captureKey;
     private bool _focusKeyboard;
+    private bool _pointerDown;
+    private bool _messagesWaiting;
     // Text the game refused, by row: the redrawn box shows it again so the player can correct it.
     private readonly Dictionary<string, string> _refusedText = [];
 
@@ -96,7 +100,9 @@ public partial class SettingsPage : UserControl
     // The change was written (or refused): say why when it was not, and show what the file holds now.
     private void Apply(SettingChange change)
     {
-        _error = change == SettingChange.Saved ? null : SettingsStore.Describe(change);
+        // A refused gamertag is still in its box, so its reason stays too.
+        _error = change != SettingChange.Saved ? SettingsStore.Describe(change)
+            : _refusedText.Count > 0 ? GamertagRule : null;
         _notice = null;
         // Every change draws the tab again, which drops the control that was just pressed: Draw puts focus back on its twin.
         if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is RadioButton { Tag: string key } focused)
@@ -164,15 +170,53 @@ public partial class SettingsPage : UserControl
         Draw();
     }
 
-    private void Draw()
+    private const string GamertagRule = "A gamertag is 1 to 15 letters, digits and spaces, starting with a letter.";
+
+    /// <summary>
+    /// Follows the mouse button over the whole window. A message appears above the rows and moves them, so one that comes up
+    /// while the button is down (a click that leaves the gamertag box) waits for its release: the click would miss otherwise.
+    /// </summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_model is not { } model) return;
-        _rowButtons.Clear();
+        base.OnAttachedToVisualTree(e);
+        if (e.Root is not InputElement root) return;
+        root.AddHandler(PointerPressedEvent, OnWindowPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        root.AddHandler(PointerReleasedEvent, OnWindowReleased, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (e.Root is not InputElement root) return;
+        root.RemoveHandler(PointerPressedEvent, OnWindowPressed);
+        root.RemoveHandler(PointerReleasedEvent, OnWindowReleased);
+        _pointerDown = false;
+    }
+
+    private void OnWindowPressed(object? sender, PointerPressedEventArgs e) => _pointerDown = true;
+
+    private void OnWindowReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        _pointerDown = false;
+        if (_messagesWaiting) ShowMessages();
+    }
+
+    private void ShowMessages()
+    {
+        _messagesWaiting = _pointerDown;
+        if (_messagesWaiting || _model is not { } model) return;
         StatusText.IsVisible = !string.IsNullOrEmpty(_notice);
         StatusText.Text = _notice;
         var error = model.UnavailableReason ?? _error;
         ErrorText.IsVisible = !string.IsNullOrEmpty(error);
         ErrorText.Text = error;
+    }
+
+    private void Draw()
+    {
+        if (_model is not { } model) return;
+        _rowButtons.Clear();
+        ShowMessages();
         InGameNoteText.Text = model.InGameNote;
         var tabs = model.Tabs;
         var selected = Tabs.SelectedIndex;
@@ -245,42 +289,46 @@ public partial class SettingsPage : UserControl
         }
         else if (row.Editable && row.TextEntry)
         {
-            // Saved on Enter or when the box loses focus, not per key: every save draws the tab again.
+            // Saved on Enter or when the box loses focus, not per key.
             var box = new TextBox
             {
                 Text = _refusedText.GetValueOrDefault(row.Key, row.Value), MaxLength = 15, Width = 260,
                 HorizontalAlignment = HorizontalAlignment.Left,
             };
             AutomationProperties.SetName(box, row.Label);
-            var saved = false;
-            // keepFocus: Enter keeps the player in the box; leaving it (Tab, a click) must not pull the focus back.
-            void Save(bool keepFocus)
+            var value = row.Value;
+            string? tried = null;
+            // Nothing is drawn again: leaving the box (Tab, a click) already took the focus to another row, and drawing
+            // would drop that row's control, and the click with it.
+            void Save()
             {
-                if (box.Text == row.Value) _refusedText.Remove(row.Key);
-                if (saved || box.Text == row.Value) return;
-                saved = true;
-                if (keepFocus)
+                if (box.Text == value)
                 {
-                    _focusKeyboard = true;
-                    _focusAfterDraw = row.Key;
+                    tried = null;
+                    if (!_refusedText.Remove(row.Key)) return;
+                    _error = null;   // the player put the saved name back
+                    ShowMessages();
+                    return;
                 }
+                if (box.Text == tried) return;
+                tried = box.Text;
                 var change = model.Choose(row, box.Text ?? "");
                 if (change == SettingChange.Refused) _refusedText[row.Key] = box.Text ?? "";
                 else _refusedText.Remove(row.Key);
+                if (change == SettingChange.Saved) value = box.Text ?? "";
                 _error = change == SettingChange.Saved ? null
-                    : change == SettingChange.Refused ? "A gamertag is 1 to 15 letters, digits and spaces, starting with a letter."
+                    : change == SettingChange.Refused ? GamertagRule
                     : SettingsStore.Describe(change);
                 _notice = change == SettingChange.Saved ? $"{row.Label} saved. It shows the next time the game starts." : null;
-                // Leave the handler that fired before the box is replaced.
-                Dispatcher.UIThread.Post(Draw);
+                ShowMessages();
             }
             box.KeyDown += (_, e) =>
             {
                 if (e.Key != Key.Enter) return;
                 e.Handled = true;
-                Save(keepFocus: true);
+                Save();
             };
-            box.LostFocus += (_, _) => Save(keepFocus: false);
+            box.LostFocus += (_, _) => Save();
             _rowButtons[row.Key] = box;
             panel.Children.Add(box);
         }

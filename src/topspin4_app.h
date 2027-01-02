@@ -290,11 +290,17 @@ class TopSpin4App : public rex::ReXApp {
   }
 
   // The player's language, before the game's executable loads: the SDK reads the achievements' names
-  // then. Left alone while the player never
-  // chose one, so REX_USER_LANGUAGE still works for those who set it before there was a setting.
+  // then. Left alone while the player never chose one, so REX_USER_LANGUAGE still works for those
+  // who set it before there was a setting; the setting wins once used. --user_language wins for
+  // its session, as every Launch option.
   void ApplyLanguage() {
     namespace settings = topspin4::settings;
     if (rex::cvar::GetFlagSource(settings::kLanguageKey) == rex::cvar::Source::kDefault) return;
+    if (rex::cvar::GetFlagSource("user_language") == rex::cvar::Source::kCommandLine &&
+        !settings::IsLaunchOption(settings::kLanguageKey)) {
+      REXLOG_INFO("Language: --user_language is given, so the setting waits for the next start");
+      return;
+    }
     const std::string& value = REXCVAR_GET(ts4_language);
     const settings::Language* language = settings::FindLanguage(value);
     std::error_code error;

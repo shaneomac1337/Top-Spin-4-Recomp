@@ -30,7 +30,7 @@ PAGE = [
 ]
 LEFT_OUT = {
     "ts4_renderer",   # players no longer choose it: Classic is for comparing
-    "ts4_gamertag",   # free text, which RecompLauncher's page has no field for: our Launcher or F4 in game
+    "ts4_gamertag",   # free text, which RecompLauncher's page has no field for: our Launcher
 }
 
 # The page wants one short sentence; the game's own help has room for more.

@@ -13,6 +13,7 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 ### Fixed
 
 - In German, French, Spanish and Italian, Xbox LIVE in the main menu still offered a sign-in that cannot work. It now says that online features are not available yet, as in English.
+- In the Launcher, leaving the gamertag box with Tab or a controller after typing a new name lost your place on the page.
 
 ## [1.1.0] - 2027-01-02
 

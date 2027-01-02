@@ -68,6 +68,12 @@ inline constexpr const Language* FindLanguage(std::string_view value) {
   }
   return nullptr;
 }
+inline constexpr const Language* FindLanguage(int id) {
+  for (const Language& language : kLanguages) {
+    if (language.id == id) return &language;
+  }
+  return nullptr;
+}
 
 struct Setting {
   enum class Kind { kChoice, kBool, kText };

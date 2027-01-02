@@ -86,6 +86,15 @@ struct ModelContext {
   AppliesLookup applies = AppliesFromCvar;
 };
 
+// The language the game runs in, into the Settings page's values: REX_USER_LANGUAGE can set it while
+// the Settings file has none, and the page then shows that one rather than the default.
+inline void ShowGameLanguage(int user_language, ValueMap& file_values, ValueMap& in_effect) {
+  const Language* language = FindLanguage(user_language);
+  if (!language) return;
+  in_effect[std::string(kLanguageKey)] = std::string(language->value);
+  file_values.try_emplace(std::string(kLanguageKey), language->value);
+}
+
 class SettingsModel {
  public:
   // file_values: what the Settings file holds (key to value; ignored in a Safe start).
