@@ -50,6 +50,7 @@ public partial class SettingsPage : UserControl
         {
             if (_model is not { } model) return;
             _refusedText.Clear();
+            _messagesWaiting = false;   // the reset undid the gamertag a waiting message is about
             Apply(model.ResetToDefaults());
         };
     }

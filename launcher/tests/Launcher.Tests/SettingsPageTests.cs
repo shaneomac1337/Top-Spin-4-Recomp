@@ -114,6 +114,19 @@ public sealed class SettingsPageTests : IDisposable
         Assert.True(Text(page, "ErrorText").IsVisible);
     });
 
+    [Theory]
+    [InlineData("Ace")]
+    [InlineData("9Lives")]
+    public Task Reset_to_defaults_right_after_typing_a_gamertag_leaves_no_message_about_it(string typed) => OnProfile((window, page) =>
+    {
+        Type(window, page, typed);
+        Click(window, page.FindControl<Button>("ResetButton")!);
+
+        Assert.Equal("User", Box(page).Text);
+        Assert.False(Text(page, "StatusText").IsVisible);
+        Assert.False(Text(page, "ErrorText").IsVisible);
+    });
+
     private Task OnProfile(Action<Window, SettingsPage> test) => Session.Dispatch(async () =>
     {
         var page = new SettingsPage(() => Task.FromResult(SettingsPageModel.From(SettingsSchema.Parse(Export), SettingsFile)));
