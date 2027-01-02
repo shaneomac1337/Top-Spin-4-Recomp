@@ -4,6 +4,8 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.1.1] - 2027-01-02
+
 ### Added
 
 - A Language setting: English, German, French, Spanish and Italian, the languages on the disc. It is under Settings, Profile, in the Launcher and in the game, and in RecompLauncher, and takes effect at the next start. The Launcher and the in-game settings page themselves stay in English (issue #12).

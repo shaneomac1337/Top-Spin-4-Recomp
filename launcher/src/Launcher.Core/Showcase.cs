@@ -11,9 +11,9 @@ public sealed record Showcase(IReadOnlyList<DiscArtEntry> Players, IReadOnlyList
     /// <summary>The release notes of this version: the project's own words.</summary>
     public static IReadOnlyList<string> WhatsNew { get; } =
     [
+        "Play in German, French, Spanish or Italian.",
         "Update from the Launcher with one press.",
         "Bring your game, saves and settings over from an older version.",
-        "Full support for RecompLauncher.",
     ];
 
     public static Showcase Empty { get; } = new([], [], []);
