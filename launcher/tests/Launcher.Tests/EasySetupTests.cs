@@ -61,6 +61,47 @@ public sealed class EasySetupTests : IDisposable
     }
 
     [Fact]
+    public void Graphics_cleared_in_RecompLauncher_are_rebuilt_whatever_opened_the_install_in_between()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Stands in for the game files with sparse files of their size.");
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "kept")).FullName;
+        var moved = Directory.CreateDirectory(Path.Combine(_root, "moved")).FullName;
+        foreach (var (name, manifest) in new[] { ("gamedata", FileManifest.Disc), ("updatedata", FileManifest.TitleUpdate) })
+        {
+            foreach (var entry in manifest.Files)
+            {
+                var path = Path.Combine(moved, name, entry.Path);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                using var file = File.Create(path);
+                file.SetLength(entry.Size);
+            }
+            File.WriteAllText(Path.Combine(moved, name, PreparedFolder.MarkerFileName), "manifest_version=" + manifest.Version);
+        }
+        var pack = Path.Combine(moved, "cache", ShaderPackFile.FileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(pack)!);
+        File.WriteAllText(pack, "bad graphics");
+        GameInstall Open() => new(folder, cacheRoot: moved);
+        var standIn = Path.Combine(folder, "cache");
+
+        Open().LeaveMarkers();
+        Assert.True(Directory.Exists(standIn));
+        Open().RebuildIfCleared();
+        Assert.True(File.Exists(pack));
+
+        Directory.Delete(standIn);
+        // --setup, and this Launcher opened by hand, leave the markers again before the next Play.
+        Open().LeaveMarkers();
+        // The drive with the game files is not connected.
+        Directory.Move(moved, moved + "-away");
+        Open().RebuildIfCleared();
+        Directory.Move(moved + "-away", moved);
+        Open().RebuildIfCleared();
+
+        Assert.False(File.Exists(pack));
+        Assert.True(Directory.Exists(standIn));
+    }
+
+    [Fact]
     public async Task A_build_moves_forward_and_ends_at_one()
     {
         var (code, lines) = await Run(Flow(), Iso(), Update());

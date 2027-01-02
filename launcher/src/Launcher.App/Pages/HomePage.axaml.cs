@@ -188,7 +188,8 @@ public partial class HomePage : UserControl
         var between = _home.SafeStartProminent;
         Link(safe, between && UpdateHost.IsVisible ? UpdateButton : null);
         Link(PlayButton, between ? safe : UpdateHost.IsVisible ? UpdateButton : null);
-        XYFocus.SetDown(UpdateButton, between ? safe : PlayButton);
+        // A link to a disabled button would hold the focus here: PLAY is one while the game files move or are missing.
+        XYFocus.SetDown(UpdateButton, between ? safe : EntryControl);
 
         static void Link(Button from, Button? up)
         {

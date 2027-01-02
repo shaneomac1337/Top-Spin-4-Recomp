@@ -45,15 +45,25 @@ public partial class PlayWindow : Window
         // Enter still held from pressing Play in the other launcher repeats here: only a fresh press counts.
         var lastPress = Environment.TickCount64;
         var released = false;
-        AddHandler(KeyUpEvent, (_, _) => released = true, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // Space presses a button when it is let go, so letting go of one that was not pressed here must not count either.
+        var space = false;
+        AddHandler(KeyUpEvent, (_, e) =>
+        {
+            released = true;
+            if (e.Key != Key.Space) return;
+            e.Handled = !space;
+            space = false;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e.Key is not (Key.Enter or Key.Space)) return;
             e.Handled = !released && Environment.TickCount64 - lastPress < 700;
             lastPress = Environment.TickCount64;
             released = false;
+            if (e.Key == Key.Space) space |= !e.Handled;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Opened += (_, _) => lastPress = Environment.TickCount64;
+        Deactivated += (_, _) => space = false;
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) Close();

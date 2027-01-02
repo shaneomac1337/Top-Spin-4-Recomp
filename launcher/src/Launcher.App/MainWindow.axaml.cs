@@ -685,7 +685,6 @@ public partial class MainWindow : Window
         _updatePage.IsVisible = page == LauncherPage.Update;
         _updatePage.Refresh();
         _updateSettings.Refresh();
-        _homePage.ShowUpdate(_update);
         FormScroller.IsVisible = page != LauncherPage.Home;
         ShowRail(page);
         _setupPage.Refresh();
@@ -694,6 +693,8 @@ public partial class MainWindow : Window
         _setupLocation.Refresh();
         _settingsLocation.Refresh();
         if (_location.Moving) _homePage.PlayButton.IsEnabled = false;
+        // After PLAY is settled: where Down leads from the update button depends on it.
+        _homePage.ShowUpdate(_update);
         HintText.Text = InputHints.Text(page, _flow.Busy);
         HintText.IsVisible = _hints.Visible;
         // Enter triggers the default button anywhere in the window, so only the page on show has one.

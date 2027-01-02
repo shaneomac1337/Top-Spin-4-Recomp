@@ -53,16 +53,18 @@ public sealed class GameInstall
     public void LeaveMarkers()
     {
         if (!GameFilesMoved || Preparation.Existing() is null) return;
+        // A cleared stand-in stays away until RebuildIfCleared has seen it, whatever opens the install first.
+        var cleared = ClearedByRecompLauncher;
         try
         {
+            // Before the markers: with them and without it the install counts as cleared.
+            if (!cleared) Directory.CreateDirectory(StandInCache);
             foreach (var name in new[] { Preparation.GameDataFolderName, Preparation.UpdateDataFolderName })
             {
                 var copy = Path.Combine(Folder, name, PreparedFolder.MarkerFileName);
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 File.Copy(Path.Combine(Preparation.CacheRoot, name, PreparedFolder.MarkerFileName), copy, overwrite: true);
             }
-            // Its "Prepared Graphics" clears this folder (see RebuildIfCleared).
-            Directory.CreateDirectory(Path.Combine(Folder, Preparation.ShaderCacheFolderName));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -79,9 +81,24 @@ public sealed class GameInstall
     /// </summary>
     public void RebuildIfCleared()
     {
-        if (GameFilesMoved && File.Exists(Path.Combine(Folder, Preparation.GameDataFolderName, PreparedFolder.MarkerFileName))
-            && !Directory.Exists(Path.Combine(Folder, Preparation.ShaderCacheFolderName))) Flow.Repair();
+        // On a drive that is not there right now nothing can be rebuilt; the next Play with it does.
+        if (!ClearedByRecompLauncher || Flow.Prepared is null) return;
+        Flow.Repair();
+        try
+        {
+            Directory.CreateDirectory(StandInCache);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Log("Setup markers: " + error.Message);
+        }
     }
+
+    private string StandInCache => Path.Combine(Folder, Preparation.ShaderCacheFolderName);
+
+    private bool ClearedByRecompLauncher =>
+        GameFilesMoved && File.Exists(Path.Combine(Folder, Preparation.GameDataFolderName, PreparedFolder.MarkerFileName))
+        && !Directory.Exists(StandInCache);
 
     /// <summary>
     /// RecompLauncher keeps this install: it makes its own folder in every game it starts. It then also brings the updates, also
