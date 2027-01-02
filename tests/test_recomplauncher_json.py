@@ -45,6 +45,13 @@ def test_every_setting_of_the_game_is_on_the_page_or_left_out_on_purpose(data):
     assert shown == {setting["key"] for setting in schema["settings"]} - rl.LEFT_OUT
 
 
+def test_values_that_fit_no_preset_show_as_custom(data):
+    # RecompLauncher shows the first match, so the choice that sets nothing has to be the last one.
+    preset = next(row for row in data["settings"] if row["id"] == rl.PRESETS)
+    assert [choice["label"] for choice in preset["choices"] if not choice["set"]] == ["Custom"]
+    assert preset["choices"][-1]["label"] == "Custom"
+
+
 def test_choices_are_quoted_and_switches_are_bare(data):
     # One bare word would make the whole Settings file unreadable, and the game would start on defaults.
     for row in data["settings"]:

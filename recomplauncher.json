@@ -104,6 +104,10 @@
             "ts4_anisotropic_filtering": "\"16\"",
             "ts4_sharpening": "\"off\""
           }
+        },
+        {
+          "label": "Custom",
+          "set": {}
         }
       ],
       "defaults": {
@@ -589,13 +593,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_a": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_a": "\"rs\""
           }
@@ -613,25 +617,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_a": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_a": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_a": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_a": "\"right\""
           }
@@ -697,13 +701,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_b": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_b": "\"rs\""
           }
@@ -721,25 +725,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_b": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_b": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_b": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_b": "\"right\""
           }
@@ -805,13 +809,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_x": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_x": "\"rs\""
           }
@@ -829,25 +833,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_x": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_x": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_x": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_x": "\"right\""
           }
@@ -913,13 +917,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_y": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_y": "\"rs\""
           }
@@ -937,25 +941,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_y": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_y": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_y": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_y": "\"right\""
           }
@@ -1021,13 +1025,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_lb": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_lb": "\"rs\""
           }
@@ -1045,25 +1049,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_lb": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_lb": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_lb": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_lb": "\"right\""
           }
@@ -1129,13 +1133,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_rb": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_rb": "\"rs\""
           }
@@ -1153,25 +1157,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_rb": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_rb": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_rb": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_rb": "\"right\""
           }
@@ -1237,13 +1241,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_lt": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_lt": "\"rs\""
           }
@@ -1261,25 +1265,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_lt": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_lt": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_lt": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_lt": "\"right\""
           }
@@ -1345,13 +1349,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_rt": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_rt": "\"rs\""
           }
@@ -1369,25 +1373,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_rt": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_rt": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_rt": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_rt": "\"right\""
           }
@@ -1453,13 +1457,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_ls": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_ls": "\"rs\""
           }
@@ -1477,25 +1481,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_ls": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_ls": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_ls": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_ls": "\"right\""
           }
@@ -1561,13 +1565,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_rs": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_rs": "\"rs\""
           }
@@ -1585,25 +1589,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_rs": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_rs": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_rs": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_rs": "\"right\""
           }
@@ -1669,13 +1673,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_back": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_back": "\"rs\""
           }
@@ -1693,25 +1697,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_back": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_back": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_back": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_back": "\"right\""
           }
@@ -1777,13 +1781,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_start": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_start": "\"rs\""
           }
@@ -1801,25 +1805,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_start": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_start": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_start": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_start": "\"right\""
           }
@@ -1885,13 +1889,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_up": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_up": "\"rs\""
           }
@@ -1909,25 +1913,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_up": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_up": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_up": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_up": "\"right\""
           }
@@ -1993,13 +1997,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_down": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_down": "\"rs\""
           }
@@ -2017,25 +2021,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_down": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_down": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_down": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_down": "\"right\""
           }
@@ -2101,13 +2105,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_left": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_left": "\"rs\""
           }
@@ -2125,25 +2129,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_left": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_left": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_left": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_left": "\"right\""
           }
@@ -2209,13 +2213,13 @@
           }
         },
         {
-          "label": "LS click",
+          "label": "LS Click",
           "set": {
             "ts4_pad_right": "\"ls\""
           }
         },
         {
-          "label": "RS click",
+          "label": "RS Click",
           "set": {
             "ts4_pad_right": "\"rs\""
           }
@@ -2233,25 +2237,25 @@
           }
         },
         {
-          "label": "D-pad up",
+          "label": "D-Pad Up",
           "set": {
             "ts4_pad_right": "\"up\""
           }
         },
         {
-          "label": "D-pad down",
+          "label": "D-Pad Down",
           "set": {
             "ts4_pad_right": "\"down\""
           }
         },
         {
-          "label": "D-pad left",
+          "label": "D-Pad Left",
           "set": {
             "ts4_pad_right": "\"left\""
           }
         },
         {
-          "label": "D-pad right",
+          "label": "D-Pad Right",
           "set": {
             "ts4_pad_right": "\"right\""
           }
@@ -2293,9 +2297,9 @@
     },
     {
       "id": "repair",
-      "label": "Prepare Graphics Again",
+      "label": "Prepared Graphics",
       "clear": "files/cache",
-      "help": "If the picture is wrong or the game stutters. The next start takes a few minutes longer."
+      "help": "Clear these if the picture is wrong or the game stutters. The next start takes a few minutes longer."
     },
     {
       "id": "files",

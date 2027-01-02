@@ -68,7 +68,7 @@ def literal(setting, value):
 def choices(setting):
     if setting["kind"] == "bool":
         return [("Off", "false"), ("On", "true")]
-    return list(zip(setting["choice_labels"], setting["choices"], strict=True))
+    return [(title_case(label), value) for label, value in zip(setting["choice_labels"], setting["choices"], strict=True)]
 
 
 def row(setting, group, advanced, label=None, help=None):
@@ -86,7 +86,10 @@ def preset_row(schema, by_key, group):
     return {"id": PRESETS, "label": title_case(schema["preset_label"]), "help": HELP[PRESETS], "group": group,
             "choices": [{"label": preset["label"],
                          "set": {key: literal(by_key[key], value) for key, value in preset["values"].items()}}
-                        for preset in schema["presets"]],
+                        for preset in schema["presets"]]
+            # RecompLauncher shows the first choice that matches, and the default when none does. This one sets
+            # nothing, so it shows when the values fit no preset, as in our Launcher.
+            + [{"label": "Custom", "set": {}}],
             "defaults": {key: literal(by_key[key], by_key[key]["default"]) for key in members}}
 
 
@@ -175,8 +178,8 @@ def manifest(schema):
         },
         "actions": [
             {"id": "logs", "label": "Open Logs Folder", "open": "logs"},
-            {"id": "repair", "label": "Prepare Graphics Again", "clear": "files/cache",
-             "help": "If the picture is wrong or the game stutters. The next start takes a few minutes longer."},
+            {"id": "repair", "label": "Prepared Graphics", "clear": "files/cache",
+             "help": "Clear these if the picture is wrong or the game stutters. The next start takes a few minutes longer."},
             {"id": "files", "label": "Open Game Folder", "open": "files",
              "help": "To change your gamertag, start topspin4-launcher.exe here. It is under Settings, Profile."},
         ],

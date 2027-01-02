@@ -92,8 +92,7 @@ public sealed class EasySetup(SetupFlow flow, TextWriter output, Action<double, 
         void Follow()
         {
             if (flow.Phase != SetupPhase.Preparing) return;
-            var text = flow.StepText + (flow.TimeLeft is { } left ? ", " + SetupProgress.TimeLeftText(left) : "");
-            Report(Math.Clamp(flow.ProgressFraction, FirstBuilt, LastBuilt), text);
+            Report(Math.Clamp(flow.ProgressFraction, FirstBuilt, LastBuilt), flow.StepText, flow.TimeLeft);
         }
         flow.Changed += Follow;
         try
@@ -134,7 +133,8 @@ public sealed class EasySetup(SetupFlow flow, TextWriter output, Action<double, 
     }
 
     // Setup reports many times a second from worker threads: one line per percent and step, and the number never goes back.
-    private void Report(double fraction, string text)
+    // RecompLauncher works out the time left itself and adds it to the line, so only our own window gets ours.
+    private void Report(double fraction, string text, TimeSpan? timeLeft = null)
     {
         lock (_gate)
         {
@@ -144,6 +144,6 @@ public sealed class EasySetup(SetupFlow flow, TextWriter output, Action<double, 
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"progress {percent / 100.0:0.##} {text}"));
             output.Flush();
         }
-        onProgress?.Invoke(fraction, text);
+        onProgress?.Invoke(fraction, timeLeft is { } left ? $"{text}, {SetupProgress.TimeLeftText(left)}" : text);
     }
 }

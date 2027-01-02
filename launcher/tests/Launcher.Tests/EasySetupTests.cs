@@ -53,6 +53,8 @@ public sealed class EasySetupTests : IDisposable
         // Two different numbers between 0 and 1 are what opens RecompLauncher's setup window.
         Assert.True(numbers.Where(number => number is > 0 and < 1).Distinct().Count() > 1);
         Assert.Single(numbers, 1d);
+        // RecompLauncher adds its own.
+        Assert.DoesNotContain(lines, line => line.Contains(" left"));
     }
 
     [Fact]
