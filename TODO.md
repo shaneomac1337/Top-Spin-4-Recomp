@@ -24,9 +24,17 @@ before starting.
   held 60 fps with flat memory. Next: a 30 minute Deck session on a build with it.
 - **Issue #2, two-GPU laptops.** Asked the reporter for the crash zip and a `REX_VULKAN_DEVICE=1`
   run. Patch 0047 prefers the discrete GPU, unconfirmed on a real hybrid laptop.
-- **Issue #15, Intel Arc (Meteor Lake, driver 101.8735).** Device lost and a blue screen on the first
-  title screen frame. Draws read descriptor index 0, which was never written; fixed and clean under
-  GPU validation on an RX 7900 XT, not confirmed on an Arc. Waiting on the reporter.
+- **Issue #15, Intel Arc.** The reporter says the title screen crash and blue screen are gone. Left
+  from the same player: the mouse as right stick does nothing. The mouse row shows and can be turned
+  on while Keyboard and mouse is off, and then has no effect (`src/settings/page_model.h:118` hides
+  only the key bindings). Also asked: keyboard icons in the game.
+- **Issue #24, keyboard aiming.** Keys push the left stick 100% (`mnk_input_driver.cpp:310`). Add a
+  half-tilt key the player can bind.
+- **Issue #12, language setting.** `REX_USER_LANGUAGE=5` gives Spanish menus (1.1.0, Proton,
+  2027-01-02); there is no row for it in the settings, and the Launcher is English only.
+- **Issue #4, below 720p.** 480p and 540p for weak GPUs; Resolution scale starts at 1x.
+- **Issue #18, slower with time.** The 1.0.2 log (GTX 1660 Ti) holds 60 fps for 8 minutes, but private
+  memory grows from 2.2 to 3.4 GB in it. Asked for a 1.1.0 log taken while it is slow.
 - **Player turning black for one frame.** Recorded in 1.0.3 before a serve (clothes, shoes and face).
   Very likely the default image drawn while a new texture loaded; draws now wait up to 8 ms per frame
   (`src/native/texture_wait.h`). Next: a recorded match without it, and the frame times on a Deck.
