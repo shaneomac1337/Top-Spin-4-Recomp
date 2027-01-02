@@ -56,6 +56,24 @@ public sealed class GameFilesLocationTests : IDisposable
     }
 
     [Fact]
+    public async Task Files_stay_put_while_setup_runs()
+    {
+        var preparation = Preparation();
+        await SetUp(preparation);
+        var running = true;
+        var model = new GameFilesLocationModel(preparation, new GameFilesLocation(UserFolder), () => running);
+
+        Assert.False(model.CanChange);
+        await model.ChangeAsync(Elsewhere, TestContext.Current.CancellationToken);
+        Assert.Equal(Default, model.Folder);
+
+        running = false;
+        Assert.True(model.CanChange);
+        await model.ChangeAsync(Elsewhere, TestContext.Current.CancellationToken);
+        Assert.Equal(Elsewhere, model.Folder);
+    }
+
+    [Fact]
     public async Task Not_enough_free_space_is_reported_before_setup_starts()
     {
         _space.Free = 100L << 20;
@@ -141,10 +159,9 @@ public sealed class GameFilesLocationTests : IDisposable
         var model = ModelFor(preparation);
         model.Choose(Default);
         await SetUp(preparation);
-        using var stop = new CancellationTokenSource();
-        model.Changed += () => { if (model.Progress is { Step: SetupStep.MovingFiles, BytesDone: > 0 }) stop.Cancel(); };
+        model.Changed += () => { if (model.Progress is { Step: SetupStep.MovingFiles, BytesDone: > 0 }) model.Stop(); };
 
-        await model.ChangeAsync(Elsewhere, stop.Token);
+        await model.ChangeAsync(Elsewhere, TestContext.Current.CancellationToken);
 
         Assert.NotNull(model.Message);
         Assert.False(model.Moving);

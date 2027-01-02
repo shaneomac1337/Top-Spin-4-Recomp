@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TopSpin4.Launcher.Pages.UpdatePage">
+  <!-- A newer release: what installing it does, the button, and what changed. Drawn from UpdateModel. The progress takes
+       the buttons' place, so the notes under them never move. -->
+  <StackPanel Spacing="18">
+    <Grid ColumnDefinitions="Auto,*">
+      <Button x:Name="BackButton" Grid.Column="0" Classes="secondary" Content="Back" />
+      <TextBlock x:Name="TitleText" Grid.Column="1" FontSize="30" FontWeight="Bold" Foreground="White"
+                 VerticalAlignment="Center" Margin="18,0,0,0" />
+    </Grid>
+    <TextBlock x:Name="IntroText" Classes="body" />
+    <TextBlock x:Name="ProblemText" Classes="error" IsVisible="False" AutomationProperties.LiveSetting="Assertive" />
+    <Panel Height="76">
+      <StackPanel x:Name="Buttons" Orientation="Horizontal" Spacing="14">
+        <Button x:Name="InstallButton" Classes="play" Content="UPDATE NOW" />
+        <Button x:Name="LaterButton" Classes="secondary" Content="Not now" VerticalAlignment="Stretch" VerticalContentAlignment="Center" />
+      </StackPanel>
+      <Grid x:Name="ProgressPanel" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" VerticalAlignment="Center" IsVisible="False">
+        <TextBlock x:Name="ProgressText" Classes="body" FontWeight="Bold" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+        <ProgressBar x:Name="Bar" Grid.Row="1" Minimum="0" Maximum="1" Height="14" Foreground="{StaticResource AccentBrush}"
+                     AutomationProperties.Name="Update progress" />
+        <Button x:Name="StopButton" Grid.Column="1" Grid.RowSpan="2" Classes="secondary" Content="Stop" Margin="18,0,0,0" VerticalAlignment="Center" />
+      </Grid>
+    </Panel>
+    <StackPanel x:Name="NotesHost" Spacing="6" MaxWidth="880" HorizontalAlignment="Left" />
+    <Button x:Name="ReleaseButton" Classes="secondary" Content="Open the release page" HorizontalAlignment="Left" />
+  </StackPanel>
+</UserControl>

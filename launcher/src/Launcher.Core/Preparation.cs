@@ -194,6 +194,80 @@ public sealed class Preparation(string cacheRoot, FileManifest disc, FileManifes
         }
     }
 
+    /// <summary><paramref name="root"/> holds every prepared folder this place still lacks.</summary>
+    public bool CanTakeFrom(string root) =>
+        (!NeedsDisc || new PreparedFolder(Path.Combine(root, GameDataFolderName), disc).Status() == SetupStatus.Done)
+        && (!NeedsTitleUpdate || new PreparedFolder(Path.Combine(root, UpdateDataFolderName), titleUpdate).Status() == SetupStatus.Done);
+
+    /// <summary>
+    /// Takes over the prepared folders of an older install in <paramref name="root"/>, with its shader cache. On the same
+    /// drive they are renamed over, which takes no time and no space. On another drive they are copied, each file checked
+    /// against the manifest, and the old ones stay. One that stopped carries on where it was.
+    /// </summary>
+    public void TakeFrom(string root, IProgress<SetupProgress>? progress, CancellationToken cancel)
+    {
+        if (Busy) throw new InvalidOperationException("Setup is already running.");
+        Busy = true;
+        try
+        {
+            var reporter = new Reporter(progress, time);
+            Directory.CreateDirectory(_cacheRoot);
+            var total = disc.TotalBytes + titleUpdate.TotalBytes;
+            var copied = Take(new PreparedFolder(Path.Combine(root, GameDataFolderName), disc), _gameData, disc, "the game files", 0);
+            Take(new PreparedFolder(Path.Combine(root, UpdateDataFolderName), titleUpdate), _updateData, titleUpdate, "Title Update 1", copied);
+            var cache = Path.Combine(root, ShaderCacheFolderName);
+            if (Directory.Exists(cache) && !(Remove(ShaderCacheDirectory) && Rename(cache, ShaderCacheDirectory)))
+                CopyShaderCache(root, _cacheRoot, cancel);
+
+            long Take(PreparedFolder from, PreparedFolder to, FileManifest manifest, string what, long before)
+            {
+                if (to.Status() == SetupStatus.Done) return before + manifest.TotalBytes;
+                cancel.ThrowIfCancellationRequested();
+                // What an earlier setup or copy left here is only worth keeping when the files have to be copied.
+                if (!Directory.Exists(to.Directory) && Rename(from.Directory, to.Directory))
+                {
+                    Remove(to.Partial);
+                    return before + manifest.TotalBytes;
+                }
+                return Copy(from, to, manifest, what, reporter, total, before, cancel);
+            }
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            throw new SetupException(SetupError.NoPermission,
+                $"Not allowed to read {root} or to write to {_cacheRoot}. Close the old game and Launcher, then try again.", error);
+        }
+        catch (SetupException error) when (error.Error == SetupError.DamagedFile)
+        {
+            throw new SetupException(SetupError.DamagedFile,
+                $"The game files in {root} are damaged. Choose your disc image and Title Update 1 below instead.", error);
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    // False on another drive, or while something in the folder is in use.
+    private static bool Rename(string from, string to)
+    {
+        // A file held for a moment must not turn a rename into a copy of 6 GB, so one drive gets a few tries.
+        var tries = string.Equals(Path.GetPathRoot(Path.GetFullPath(from)), Path.GetPathRoot(Path.GetFullPath(to)), StringComparison.OrdinalIgnoreCase) ? 4 : 1;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return true;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                if (attempt >= tries) return false;
+                Thread.Sleep(250);
+            }
+        }
+    }
+
     private static bool IsInside(string path, string folder) =>
         path.StartsWith(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 

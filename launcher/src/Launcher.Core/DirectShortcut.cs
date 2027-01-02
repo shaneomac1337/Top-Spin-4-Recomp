@@ -24,6 +24,16 @@ public sealed class DirectShortcut(IShortcutWriter writer, IEnumerable<string> f
     private readonly string[] _folders = [.. folders];
 
     /// <summary>
+    /// After a takeover: points the shortcuts that are already there at this install (the old one has no game files any more).
+    /// Makes none the player doesn't have.
+    /// </summary>
+    public IReadOnlyList<string> Repoint(string gameExe, string? artIcon = null)
+    {
+        var existing = _folders.Where(folder => File.Exists(Path.Combine(folder, FileName))).ToList();
+        return existing.Count == 0 ? [] : new DirectShortcut(writer, existing).Create(gameExe, artIcon);
+    }
+
+    /// <summary>
     /// Creates the shortcut in each folder, replacing the one already there, and returns the files
     /// written. A folder that can't be written to does not stop the others; the failures are
     /// reported together once the rest are done. <paramref name="artIcon"/> is the art folder's

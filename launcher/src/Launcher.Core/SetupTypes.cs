@@ -107,8 +107,12 @@ public interface IDiskSpace
 
 public sealed class DriveDiskSpace : IDiskSpace
 {
-    public long FreeBytes(string directory) =>
-        new DriveInfo(Path.GetPathRoot(Path.GetFullPath(directory))!).AvailableFreeSpace;
+    public long FreeBytes(string directory)
+    {
+        var root = Path.GetPathRoot(Path.GetFullPath(directory))!;
+        // Windows can't say for a network folder without a drive letter; the copy then finds out itself.
+        return root.StartsWith(@"\\", StringComparison.Ordinal) ? long.MaxValue : new DriveInfo(root).AvailableFreeSpace;
+    }
 }
 
 /// <summary>The result of checking one picked file: what it is, or why it can't be used.</summary>

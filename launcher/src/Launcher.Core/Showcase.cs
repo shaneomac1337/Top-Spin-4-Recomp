@@ -11,10 +11,9 @@ public sealed record Showcase(IReadOnlyList<DiscArtEntry> Players, IReadOnlyList
     /// <summary>The release notes of this version: the project's own words.</summary>
     public static IReadOnlyList<string> WhatsNew { get; } =
     [
-        "Setup prepares the shader pack and the Native renderer's pipelines, so matches start without shader stutter.",
-        "Shaders the game meets while you play are added to the pack when the session ends.",
-        "The Launcher shows the players, venues and achievements from your own disc.",
-        "Achievements you have earned are marked, and unlocking one in the game shows a console-style notice.",
+        "Update from the Launcher with one press.",
+        "Bring your game, saves and settings over from an older version.",
+        "Full support for RecompLauncher.",
     ];
 
     public static Showcase Empty { get; } = new([], [], []);

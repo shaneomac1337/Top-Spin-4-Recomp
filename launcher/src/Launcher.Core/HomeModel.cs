@@ -113,6 +113,9 @@ public sealed class HomeModel(Preparation preparation, string? gameExe)
     /// <summary>How the last session ended, when the player should hear about it; null after a normal exit.</summary>
     public string? Note { get; private set; }
 
+    /// <summary>The note is good news, not a problem.</summary>
+    public bool NoteIsGood { get; private set; }
+
     /// <summary>
     /// Records how a game session ended: a normal exit clears the last failure, a GPU failure or a
     /// crash sets it, with the crash report the game saved in its logs folder when there is one.
@@ -124,6 +127,7 @@ public sealed class HomeModel(Preparation preparation, string? gameExe)
         var log = LogsFolder is { } folder ? GameExitReport.NewestSessionLog(folder) : null;
         _lastExit = GameExitReport.FromExit(exitCode, log);
         Note = _lastExit.Message;
+        NoteIsGood = false;
     }
 
     /// <summary>The game was started from this window: PLAY is off until <see cref="SessionEnded"/>.</summary>
@@ -141,9 +145,14 @@ public sealed class HomeModel(Preparation preparation, string? gameExe)
     {
         _running = false;
         _startFailed = true;
-        Note = "The game could not be started: " + reason;
+        Say("The game could not be started: " + reason);
     }
 
     /// <summary>Shows a line under the status, e.g. when an action could not be carried out.</summary>
-    public void Say(string note) => Note = note;
+    /// <param name="good">It went well: the note is then not drawn as a problem.</param>
+    public void Say(string note, bool good = false)
+    {
+        Note = note;
+        NoteIsGood = good;
+    }
 }

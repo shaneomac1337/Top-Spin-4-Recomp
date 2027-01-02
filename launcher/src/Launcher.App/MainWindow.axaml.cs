@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using TopSpin4.Launcher.Core;
 using TopSpin4.Launcher.Pages;
 using TopSpin4.Launcher.Platform;
@@ -26,7 +27,12 @@ public partial class MainWindow : Window
     private readonly string _launcherDirectory = AppContext.BaseDirectory;
     private readonly string _settingsPath;
     private readonly string _gameExe;
+    private readonly GameInstall _install;
     private readonly SetupFlow _flow;
+    // Null inside RecompLauncher, which keeps the game up to date itself.
+    private readonly UpdateModel? _update;
+    private readonly UpdatePage _updatePage;
+    private readonly UpdateSettingsPanel _updateSettings;
     private readonly LauncherShell _shell;
     private readonly HomeModel _home;
     private readonly SetupPage _setupPage;
@@ -58,51 +64,53 @@ public partial class MainWindow : Window
     private Showcase _showcase = Showcase.Empty;
     private (RowState Disc, SetupPhase Phase)? _themeKey;
     private string? _shownShaderFailure;
+    private bool _sessionFailed;
 
     public MainWindow()
     {
         InitializeComponent();
-        // The command line wins, then the place the player moved the game files to (the location file the
-        // game reads too), then the default folder.
-        var userRoot = Path.GetFullPath(App.Options.UserDataRoot ?? UserDirectories.UserDataRoot(_launcherDirectory));
-        var locationFile = new GameFilesLocation(userRoot);
-        var cacheRoot = locationFile.Resolve(App.Options.CacheRoot, UserDirectories.PreparedDataRoot(_launcherDirectory));
-        // A portable install writes beside the exe (ADR-0009): a folder that can't be written to is refused on the
-        // setup page, never replaced by a per-user one. With --user-data the developer's folder is the one checked.
-        var refusal = UserDirectories.Refusal(App.Options.UserDataRoot is null ? Path.TrimEndingDirectorySeparator(_launcherDirectory) : userRoot);
-        var preparation = new Preparation(cacheRoot);
-        _location = new GameFilesLocationModel(preparation, locationFile);
-        _settingsPath = SettingsFile.PathIn(userRoot);
-        _gameExe = App.Options.GameExe ?? Path.Combine(_launcherDirectory, LaunchArguments.GameExeName);
-        _home = new HomeModel(preparation, _gameExe);
-        // Nothing is searched for or filled in: the rows stay empty until the player picks a file.
-        // The disc row reads the disc's art the moment it accepts the disc; the art folder is userdata\art.
-        _artFolder = UserDirectories.ArtFolder(userRoot);
+        var install = new GameInstall(_launcherDirectory, App.Options.CacheRoot, App.Options.UserDataRoot, App.Options.GameExe);
+        _install = install;
+        _location = new GameFilesLocationModel(install.Preparation, install.Location, () => install.Flow.Busy);
+        _settingsPath = SettingsFile.PathIn(install.UserDataRoot);
+        _gameExe = install.GameExe;
+        _home = new HomeModel(install.Preparation, _gameExe);
+        // Nothing is filled in: the rows stay empty until the player picks a file.
+        _artFolder = install.ArtFolder;
         // The game records each achievement the player earns; the Achievements page marks them.
-        _unlocksPath = AchievementUnlocks.PathIn(userRoot);
-        // Once the disc is extracted (and at each start) the art is read again from there if the art folder is missing or incomplete.
-        // Setup ends with the shader step: the shaders of the game's archives and Modules, converted with the XenosRecomp
-        // the release ships. A pack another XenosRecomp built is rebuilt when the window opens (below), before Play.
-        var shaders = new ShaderPreparation(XenosRecompConverter.ShippedWith(_launcherDirectory), ShaderConverter.Id,
-            new GameModuleShaders(_gameExe, preparation, new StreamingPrepareRunner(TimeSpan.FromMinutes(10), "Reading the game's Module shaders")));
-        // Then the pipeline step: the game's prepare-pipelines mode builds the pipeline store and the driver cache.
-        var pipelines = new PipelinePreparation(_gameExe, preparation,
-            new StreamingPrepareRunner(TimeSpan.FromMinutes(10), "Preparing pipelines"));
-        _flow = new SetupFlow(preparation, log: Log, readDiscArt: iso => DiscArt.FromIso(iso, _artFolder, Log),
-            readPreparedArt: root => DiscArt.RestoreFromFolder(root, _artFolder, Log), refusal: refusal, shaders: shaders,
-            pipelines: pipelines);
+        _unlocksPath = AchievementUnlocks.PathIn(install.UserDataRoot);
+        _flow = install.Flow;
+        // Opened by hand after RecompLauncher cleared the graphics: rebuilt now, before PLAY here or a move of the files.
+        if (App.Options.Managed || install.KeptByRecompLauncher) install.RebuildIfCleared();
         _shell = new LauncherShell(_flow);
 
-        _setupPage = new SetupPage(_flow);
+        var own = ReleaseVersion.OfBuild(_version);
+        // A build without a version would be older than every release.
+        var updates = !App.Options.Managed && !install.KeptByRecompLauncher && own > new Version(0, 0, 0);
+        _update = !updates ? null : Updates.Model(install, own, App.Options.UpdateFeed);
+        _updatePage = new UpdatePage(_update, ReleaseVersion.Name(own));
+        _updateSettings = new UpdateSettingsPanel(_update, ReleaseVersion.Name(own));
+        _setupPage = new SetupPage(_flow, App.Options.Managed ? null : folder => OlderInstall.FromPick(folder, install.Folder, install.Preparation));
         _homePage = new HomePage(_home);
         _settingsPage = new SettingsPage(LoadSettingsPage);
         _setupLocation = new GameFilesLocationPanel(_location);
         _settingsLocation = new GameFilesLocationPanel(_location);
         _setupPage.LocationHost.Children.Add(_setupLocation);
         _settingsPage.LocationHost.Children.Add(_settingsLocation);
+        _settingsPage.UpdatesCard.Child = _updateSettings;
+        _settingsPage.UpdatesCard.IsVisible = _update is not null;
         _location.Changed += () =>
         {
+            if (install.KeptByRecompLauncher)
+            {
+                // Cleared while this window was open: a move into the install would hide it, so it counts before the first file goes.
+                if (_location is { Moving: true, Progress: null }) install.RebuildIfCleared();
+                else if (!_location.Moving) install.LeaveMarkers();
+            }
             Dispatcher.UIThread.Post(ShowFooter);
+            Dispatcher.UIThread.Post(FinishWaitingUpdate);
+            // After the update, whose version may prepare them anew.
+            if (!_location.Moving) Dispatcher.UIThread.Post(RebuildAfterMove);
             RequestRefresh();
         };
         // Home fills the page area; the other pages share the scrolling column on the scrim.
@@ -110,15 +118,27 @@ public partial class MainWindow : Window
         FormHost.Children.Add(_setupPage);
         FormHost.Children.Add(_settingsPage);
         FormHost.Children.Add(_achievementsPage);
+        FormHost.Children.Add(_updatePage);
         BuildRail();
 
         _shell.Changed += RequestRefresh;
+        _shell.Changed += () => Dispatcher.UIThread.Post(FinishWaitingUpdate);
         _setupPage.HelpPressed += OpenHelp;
         _homePage.PlayPressed += async () => await StartGame();
         _homePage.ActionPressed += async action => await OnHomeAction(action);
         _homePage.AchievementsPressed += _shell.OpenAchievements;
         _settingsPage.BackPressed += _shell.Back;
         _achievementsPage.BackPressed += _shell.Back;
+        _setupPage.TakeOverPressed += async older => await TakeOver(older);
+        _homePage.UpdatePressed += _shell.OpenUpdate;
+        _updateSettings.UpdatePressed += _shell.OpenUpdate;
+        _updatePage.BackPressed += _shell.Back;
+        _updatePage.InstallPressed += async () => await InstallUpdate();
+        _updatePage.ReleasePagePressed += () =>
+        {
+            if (_update?.Update is { } update) Open(update.ReleasePage.AbsoluteUri);
+        };
+        if (_update is not null) _update.Changed += RequestRefresh;
         // The exe or the prepared folders may change while the window is open; look again when it is used.
         Activated += (_, _) =>
         {
@@ -131,18 +151,37 @@ public partial class MainWindow : Window
         // The look starts from whatever the art folder holds. If the folder is missing or incomplete the art is read again
         // from the prepared disc folder in the background (never failing the start), and the look follows when it is done.
         ReloadTheme();
+        var firstTime = true;
         Opened += async (_, _) =>
         {
+            // Also raised when the window comes back after a game.
+            var first = firstTime;
+            firstTime = false;
+            // Neither waits for the network, and neither holds anything up.
+            if (first && _update is not null)
+            {
+                _ = Updates.Installer(install).CleanUpAsync();
+                _ = _update.CheckAsync(asked: false);
+            }
+            if (first && !App.Options.Managed)
+            {
+                // One of the two alone is what a takeover that was cut off leaves.
+                if (_flow.Phase == SetupPhase.NeedsInputs && (_flow.Disc.Needed || _flow.TitleUpdate.Needed)
+                    && await Task.Run(() => OlderInstall.FindNear(install.Folder, install.Preparation)) is { } older) _setupPage.Offer(older);
+            }
             await Task.Run(_flow.RefreshArt);
             ReloadTheme();
             Refresh();
             // A missing or stale shader pack or pipeline store is built again at once, with the progress bar, so no click is needed.
-            if (_flow.WantsRebuild) await _setupPage.PrepareAsync();
+            if (!_location.Moving && _flow.WantsRebuild) await _setupPage.PrepareAsync();
         };
 
         // The game started without setup done: the setup page says why (or the home page, if this Launcher finds the files).
         // A refused folder keeps its own message, which already says why.
-        if (App.Options.NotSetUp is { } reason && refusal is null) Say(NotSetUp.Describe(reason));
+        if (App.Options.NotSetUp is { } reason && install.Refusal is null) Say(NotSetUp.Describe(reason));
+
+        if (App.Options.Updated is { } updated) _home.Say($"Updated to {updated}.", good: true);
+        else if (App.UpdateUndone) _home.Say($"The last update was cut off, so you still have {ReleaseVersion.Name(own)}. You can try it again.");
 
         // Arrow keys and pad moves both go through XYFocus, so focus follows the layout.
         XYFocus.SetNavigationModes(this, XYFocusNavigationModes.Enabled);
@@ -184,6 +223,89 @@ public partial class MainWindow : Window
                 await StartGame(safe: true);
                 break;
         }
+    }
+
+    private async Task TakeOver(OlderInstall older)
+    {
+        if (_location.Moving) return;
+        if (await _setupPage.TakeOverAsync(older, _install.UserDataRoot, _install.Location) is { } told)
+        {
+            _home.Say(told, good: true);
+            ReloadTheme();
+            ReloadUnlocks();
+            RepointShortcuts();
+        }
+        ShowFooter();
+        Refresh();
+    }
+
+    // The old shortcuts start the old folder, whose game files are here now.
+    private void RepointShortcuts()
+    {
+        try
+        {
+            Shortcut().Repoint(_gameExe, DiscArtFolder.Open(_artFolder).IconPath);
+        }
+        catch (IOException error)
+        {
+            Log("Move shortcuts over: " + error.Message);
+        }
+    }
+
+    private static DirectShortcut Shortcut() => new(new ShellLinkWriter(),
+        [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs)]);
+
+    // UPDATE NOW downloads, and installs as soon as that can happen; "Restart and update" is the second half alone.
+    private async Task InstallUpdate()
+    {
+        if (_update is null) return;
+        var downloads = _update.State == UpdateState.Available;
+        if (downloads) _sessionFailed = false;
+        await _update.DownloadAsync();
+        // The game crashed meanwhile: its message and report stay, and the button finishes the update.
+        if (downloads && _sessionFailed) _update.WaitFor(null);
+        else FinishUpdate();
+    }
+
+    // Replaces the program files and restarts. Not while the game runs, setup works or the game files move: the update then
+    // waits, downloaded, and this is tried again when that ends.
+    private void FinishUpdate()
+    {
+        if (_update is not { State: UpdateState.ReadyToInstall, Update: { } update }) return;
+        var wait = _home.Status == HomeStatus.GameRunning ? "The update is downloaded. It is installed when you close the game."
+            : _location.Moving ? "The update is downloaded. It is installed when your game files have moved."
+            : _flow.Busy ? "The update is downloaded. It is installed when setup is done." : null;
+        if (wait is not null)
+        {
+            _update.WaitFor(wait);
+            return;
+        }
+        if (GameSession.IsRunning(_gameExe))
+        {
+            // From here the player's press finishes it: tried again by itself, it would bring every page back to Home.
+            _update.WaitFor(null);
+            _home.Say("The update is downloaded. Close the game, or wait a moment if it was still preparing something, then finish the update.");
+            _shell.OpenHome();
+            Refresh();
+            return;
+        }
+        var start = Updates.Restart(App.Options, update.Name);
+        Updates.LoadWhatRestartNeeds();
+        // At once: from here this process's own exe is the new version's, and nothing more may be loaded from it.
+        if (_update.Install(() => Process.Start(start)!.Dispose())) Environment.Exit(0);
+        Refresh();
+    }
+
+    // Graphics that were stopped or cleared before the game files moved are built in their new place, without a click.
+    private async void RebuildAfterMove()
+    {
+        if (!_location.Moving && _flow.WantsRebuild) await _setupPage.PrepareAsync();
+    }
+
+    // The game files have moved, or setup is done. After a game it follows the shaders that session met (see Play).
+    private void FinishWaitingUpdate()
+    {
+        if (_update?.Waiting is not null && !_flow.Busy && !_location.Moving && _home.Status != HomeStatus.GameRunning) FinishUpdate();
     }
 
     private async Task OpenSettings()
@@ -298,19 +420,7 @@ public partial class MainWindow : Window
     }
 
     // The technical text behind a refused file or a failed setup goes to logs/launcher.log beside the game, with the game's logs.
-    private void Log(string line)
-    {
-        try
-        {
-            if (_home.LogsFolder is not { } folder) return;
-            Directory.CreateDirectory(folder);
-            File.AppendAllText(Path.Combine(folder, "launcher.log"), $"{DateTime.Now:s} {line}{Environment.NewLine}");
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The log is a convenience; a folder that can't be written to is not worth a message.
-        }
-    }
+    private void Log(string line) => _install.Log(line);
 
     // "Top Spin 4" on the Desktop and in the Start menu, running the game exe with no arguments (DirectShortcut).
     private void CreateShortcut()
@@ -323,10 +433,8 @@ public partial class MainWindow : Window
         }
         try
         {
-            var shortcut = new DirectShortcut(new ShellLinkWriter(),
-                [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs)]);
-            shortcut.Create(_gameExe, DiscArtFolder.Open(_artFolder).IconPath);
-            _home.Say("Created the Top Spin 4 shortcut on your Desktop and in the Start menu. It starts the game with your saved settings.");
+            Shortcut().Create(_gameExe, DiscArtFolder.Open(_artFolder).IconPath);
+            _home.Say("Created the Top Spin 4 shortcut on your Desktop and in the Start menu. It starts the game with your saved settings.", good: true);
         }
         catch (IOException error)
         {
@@ -377,12 +485,7 @@ public partial class MainWindow : Window
             Refresh();
             return;
         }
-        var start = new ProcessStartInfo(_gameExe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(_gameExe))! };
-        // Only a Launcher started with --user-data points the game elsewhere; otherwise the game finds the same folder itself.
-        List<string> extra = [];
-        if (App.Options.UserDataRoot is { } userData) extra.Add("--user_data_root=" + Path.GetFullPath(userData));
-        foreach (var argument in safe ? LaunchArguments.SafeStart(prepared, extra) : LaunchArguments.Play(prepared, extra))
-            start.ArgumentList.Add(argument);
+        var start = GameSession.StartInfo(_gameExe, prepared, App.Options.UserDataRoot, safe);
         Process? game;
         try
         {
@@ -409,12 +512,17 @@ public partial class MainWindow : Window
             await game.WaitForExitAsync();
             _home.SessionEnded(game.ExitCode);
         }
+        // Restarting for an update would take the crash message and its report away: the player finishes that one.
+        _sessionFailed = _home.Note is not null;
+        if (_sessionFailed) _update?.WaitFor(null);
         ReloadUnlocks();
         Show();
         Activate();
         Refresh();
         // Shaders the game met that the pack lacks join it now, so they are never converted live again.
         await _setupPage.AddTopUpsAsync();
+        // An update that finished downloading during the game.
+        if (!_sessionFailed) FinishUpdate();
     }
 
     // Reads the art folder and, if it changed since the last look (LauncherTheme.ArtStamp: another disc's art under the same
@@ -590,14 +698,21 @@ public partial class MainWindow : Window
         _homePage.IsVisible = page == LauncherPage.Home;
         _settingsPage.IsVisible = page == LauncherPage.Settings;
         _achievementsPage.IsVisible = page == LauncherPage.Achievements;
+        _updatePage.IsVisible = page == LauncherPage.Update;
+        _updatePage.Refresh();
+        _updateSettings.Refresh();
         FormScroller.IsVisible = page != LauncherPage.Home;
         ShowRail(page);
         _setupPage.Refresh();
         _homePage.Refresh();
         _setupPage.PrepareButton.IsEnabled = _location.AllowsSetup(_flow);
+        _setupPage.StartOverButton.IsEnabled = !_location.Moving;
         _setupLocation.Refresh();
         _settingsLocation.Refresh();
+        _settingsPage.LinkCards(_updateSettings.EntryControl, _updateSettings.LastControl, _settingsLocation.EntryControl);
         if (_location.Moving) _homePage.PlayButton.IsEnabled = false;
+        // After PLAY is settled: where Down leads from the update button depends on it.
+        _homePage.ShowUpdate(_update);
         HintText.Text = InputHints.Text(page, _flow.Busy);
         HintText.IsVisible = _hints.Visible;
         // Enter triggers the default button anywhere in the window, so only the page on show has one.
@@ -625,6 +740,7 @@ public partial class MainWindow : Window
                 case LauncherPage.Setup: _setupPage.FocusFirst(); break;
                 case LauncherPage.Home: _homePage.FocusFirst(); break;
                 case LauncherPage.Achievements: _achievementsPage.FocusFirst(); break;
+                case LauncherPage.Update: _updatePage.FocusFirst(); break;
                 default: _settingsPage.FocusFirst(); break;
             }
         }, DispatcherPriority.Background);
@@ -664,6 +780,13 @@ public partial class MainWindow : Window
         if (!_pressing && _settingsPage.OfferKeyDown(e))
         {
             e.Handled = true;
+            return;
+        }
+        // Release notes can be longer than the page: the arrows scroll through them as the pad does.
+        if (!_pressing && _shell.Page == LauncherPage.Update && (e.Key is Key.Up or Key.Down))
+        {
+            e.Handled = true;
+            MoveFocus(e.Key == Key.Up ? NavigationDirection.Up : NavigationDirection.Down);
             return;
         }
         if (e.Key != Key.Escape) return;
@@ -727,10 +850,29 @@ public partial class MainWindow : Window
                 LauncherPage.Home => _homePage.EntryControl,
                 LauncherPage.Settings => _settingsPage.EntryControl,
                 LauncherPage.Achievements => _achievementsPage.EntryControl,
-                _ => _setupPage.EntryControl,
+                LauncherPage.Update => _updatePage.EntryControl,
+                // Everything else on that page waits for the move.
+                _ => _location.Moving ? _setupLocation.EntryControl : _setupPage.EntryControl,
             }).Focus(NavigationMethod.Directional);
             return;
         }
-        KeyboardNavigationHandler.GetNext(current, direction)?.Focus(NavigationMethod.Directional);
+        var next = KeyboardNavigationHandler.GetNext(current, direction) as Control;
+        // Up and down stay in the scrolling column (left leads to the rail), and text on the way to a control further on is
+        // scrolled through, so a pad player can read all of it.
+        if (direction is NavigationDirection.Up or NavigationDirection.Down && FormScroller.IsVisible && FormHost.IsVisualAncestorOf(current))
+        {
+            if (next is not null && !FormHost.IsVisualAncestorOf(next)) next = null;
+            var down = direction == NavigationDirection.Down;
+            var top = next?.TranslatePoint(default, FormScroller)?.Y ?? (down ? double.MaxValue : double.MinValue);
+            const double Step = 160;
+            var offset = FormScroller.Offset.Y;
+            var furthest = Math.Max(0, FormScroller.Extent.Height - FormScroller.Viewport.Height);
+            if (down ? top > FormScroller.Viewport.Height + Step && offset < furthest : top < -Step && offset > 0)
+            {
+                FormScroller.Offset = new Vector(0, Math.Clamp(offset + (down ? Step : -Step), 0, furthest));
+                return;
+            }
+        }
+        next?.Focus(NavigationMethod.Directional);
     }
 }

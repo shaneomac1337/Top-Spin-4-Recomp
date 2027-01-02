@@ -42,21 +42,21 @@ public sealed class XenosRecompConverterTests : IDisposable
     }
 
     [Fact]
-    public void The_release_ships_it_beside_the_games_folder_or_inside_the_launchers()
+    public void The_release_ships_it_inside_its_folder_and_another_versions_beside_it_comes_second()
     {
         var launcher = Path.Combine(_root, "install");
         Directory.CreateDirectory(launcher);
 
-        Assert.Equal(Path.Combine(_root, "xenosrecomp", "XenosRecomp.exe"), XenosRecompConverter.ShippedWith(launcher).Executable);
-
         var inside = Path.Combine(launcher, "xenosrecomp", "XenosRecomp.exe");
-        Directory.CreateDirectory(Path.GetDirectoryName(inside)!);
-        File.WriteAllText(inside, "x");
         Assert.Equal(inside, XenosRecompConverter.ShippedWith(launcher).Executable);
 
         var beside = Path.Combine(_root, "xenosrecomp", "XenosRecomp.exe");
         Directory.CreateDirectory(Path.GetDirectoryName(beside)!);
         File.WriteAllText(beside, "x");
         Assert.Equal(beside, XenosRecompConverter.ShippedWith(launcher).Executable);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(inside)!);
+        File.WriteAllText(inside, "x");
+        Assert.Equal(inside, XenosRecompConverter.ShippedWith(launcher).Executable);
     }
 }

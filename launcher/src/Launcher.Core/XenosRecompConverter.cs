@@ -22,15 +22,14 @@ public sealed partial class XenosRecompConverter(string executable) : IShaderCon
     public string Executable { get; } = Path.GetFullPath(executable);
 
     /// <summary>
-    /// The converter the release ships: the game looks in <c>xenosrecomp</c> beside its own folder, so that comes first,
-    /// then <c>xenosrecomp</c> inside the Launcher's folder. When neither has it, the first place is named in the failure.
+    /// The converter the release ships, in the order the game looks: <c>xenosrecomp</c> inside the folder, then beside it (which
+    /// is another version's when this install was unzipped inside an older one). When neither has it, the failure names the first.
     /// </summary>
     public static XenosRecompConverter ShippedWith(string launcherDirectory)
     {
         var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(launcherDirectory));
-        var candidates = new List<string>();
+        List<string> candidates = [Path.Combine(folder, FolderName, ExecutableName)];
         if (Path.GetDirectoryName(folder) is { } parent) candidates.Add(Path.Combine(parent, FolderName, ExecutableName));
-        candidates.Add(Path.Combine(folder, FolderName, ExecutableName));
         return new XenosRecompConverter(candidates.FirstOrDefault(File.Exists) ?? candidates[0]);
     }
 

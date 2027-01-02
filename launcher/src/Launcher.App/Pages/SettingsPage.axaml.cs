@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using TopSpin4.Launcher.Core;
 
 namespace TopSpin4.Launcher.Pages;
@@ -36,6 +37,11 @@ public partial class SettingsPage : UserControl
         InitializeComponent();
         _load = load;
         BackButton.Click += (_, _) => BackPressed?.Invoke();
+        UpdatesCard.GotFocus += (_, _) => LinkUp(UpdatesCard);
+        LocationHost.GotFocus += (_, _) =>
+        {
+            if (!UpdatesCard.IsVisible) LinkUp(LocationHost);
+        };
         ResetButton.Click += (_, _) =>
         {
             if (_model is not { } model) return;
@@ -49,6 +55,29 @@ public partial class SettingsPage : UserControl
     public Control EntryControl => BackButton;
 
     public void FocusFirst() => BackButton.Focus(NavigationMethod.Tab);
+
+    // Up leads back to the last setting of the open tab: by distance alone it can be a tab header, which switches the tab. Looked
+    // up when the card gets the focus, as the tabs are drawn again with every change.
+    private void LinkUp(Control card)
+    {
+        var last = Tabs.GetVisualDescendants().OfType<Control>()
+            .LastOrDefault(control => control is { Focusable: true, IsEffectivelyVisible: true, IsEffectivelyEnabled: true } and not TabItem);
+        if (last is null) card.ClearValue(XYFocus.UpProperty);
+        else XYFocus.SetUp(card, last);
+    }
+
+    /// <summary>
+    /// Down leads from the settings to the cards under them. Change… stands far right, so by distance alone Help in the rail
+    /// would be next, and a pad, which stays in the column, would not get there at all.
+    /// </summary>
+    public void LinkCards(Control updates, Control lastUpdates, Control location)
+    {
+        var withUpdates = UpdatesCard.IsVisible;
+        XYFocus.SetDown(Tabs, withUpdates ? updates : location);
+        XYFocus.SetDown(UpdatesCard, location);
+        XYFocus.SetDown(LocationHost, location);
+        if (withUpdates) XYFocus.SetUp(LocationHost, lastUpdates);
+    }
 
     /// <summary>Shows the page, reading the game's settings export on first use.</summary>
     public async Task OpenAsync()

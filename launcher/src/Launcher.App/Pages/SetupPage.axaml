@@ -17,8 +17,31 @@
     </Style>
   </UserControl.Styles>
   <StackPanel Spacing="14">
+    <!-- An install in another folder, found beside this one or picked: one press instead of the two files. -->
+    <StackPanel x:Name="TakeOverPanel" Spacing="10" IsVisible="False">
+      <TextBlock x:Name="TakeOverTitle" FontSize="28" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" />
+      <TextBlock x:Name="TakeOverText" Classes="body" />
+      <TextBlock x:Name="TakeOverPath" Classes="small" />
+      <StackPanel x:Name="TakeOverButtons" Orientation="Horizontal" Spacing="14">
+        <Button x:Name="TakeOverButton" Classes="play" Content="USE THIS GAME" />
+        <Button x:Name="OtherFolderButton" Classes="secondary" Content="Another folder…" VerticalAlignment="Stretch" VerticalContentAlignment="Center" />
+      </StackPanel>
+      <TextBlock x:Name="FilesHeading" FontSize="24" FontWeight="Bold" Foreground="White" Margin="0,16,0,0" Text="Or set it up from your disc" />
+    </StackPanel>
+    <!-- Nothing was found near this folder, but the player may have an older version somewhere else. -->
+    <StackPanel x:Name="PickOlderPanel" Spacing="6" IsVisible="False">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="body" FontWeight="Bold" Text="Already set up Top Spin 4 Recomp before?" />
+          <TextBlock Classes="small" Text="Choose its folder to bring the game, your saves and your settings here. You don't need the disc image again." />
+        </StackPanel>
+        <Button x:Name="PickOlderButton" Grid.Column="1" Classes="secondary" Content="Choose its folder…" Margin="12,0,0,0" />
+      </Grid>
+    </StackPanel>
+    <TextBlock x:Name="PickResult" Classes="error" IsVisible="False" AutomationProperties.LiveSetting="Assertive" />
+    <StackPanel x:Name="RowsPanel" Spacing="14">
     <TextBlock Classes="body" TextAlignment="Left"
-               Text="Setup needs two files from your own copy of the game. Each one is checked as soon as you pick it, and setup never changes either file." />
+               Text="Setup needs two files from your own copy of the game. It checks each one right away and never changes them." />
 
     <Border Background="{StaticResource PanelBrush}" CornerRadius="4" Padding="18">
       <StackPanel Spacing="8">
@@ -57,6 +80,8 @@
     </Border>
 
     <Button x:Name="HelpButton" Classes="link" Content="How do I get these files?" />
+    </StackPanel>
+
 
     <!-- "Game files go to … [Change…]": added by the code behind of the window (GameFilesLocationPanel). -->
     <StackPanel x:Name="LocationHost" />
@@ -69,9 +94,9 @@
 
     <StackPanel x:Name="ProgressPanel" Spacing="8" IsVisible="False">
       <ProgressBar x:Name="SetupProgressBar" Minimum="0" Maximum="1" Height="14" />
-      <TextBlock x:Name="SetupProgressText" Classes="body" TextAlignment="Center"
+      <TextBlock x:Name="SetupProgressText" Classes="body"
                  AutomationProperties.LiveSetting="Polite" />
-      <Button x:Name="CancelButton" Classes="secondary" Content="Stop" HorizontalAlignment="Center" />
+      <Button x:Name="CancelButton" Classes="secondary" Content="Stop" HorizontalAlignment="Left" />
     </StackPanel>
 
     <Button x:Name="PrepareButton" Classes="play" Content="SET UP THE GAME" IsEnabled="False" />

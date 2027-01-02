@@ -11,6 +11,8 @@ public enum LauncherPage
     Settings,
     /// <summary>The achievements read from the player's disc (<see cref="DiscArtCollection.Achievements"/>).</summary>
     Achievements,
+    /// <summary>A newer release: what changed, and installing it (<see cref="UpdateModel"/>).</summary>
+    Update,
 }
 
 /// <summary>
@@ -40,12 +42,14 @@ public sealed class LauncherShell
 
     public void OpenAchievements() => Open(LauncherPage.Achievements);
 
+    public void OpenUpdate() => Open(LauncherPage.Update);
+
     public void OpenHome() => Open(LauncherPage.Home);
 
-    /// <summary>Esc and the pad's B: leaves Settings or Achievements for Home; Home and Setup have nowhere to go back to.</summary>
+    /// <summary>Esc and the pad's B: leaves Settings, Achievements or Update for Home; Home and Setup have nowhere to go back to.</summary>
     public void Back()
     {
-        if (Page is LauncherPage.Settings or LauncherPage.Achievements) Open(LauncherPage.Home);
+        if (Page is LauncherPage.Settings or LauncherPage.Achievements or LauncherPage.Update) Open(LauncherPage.Home);
     }
 
     /// <summary>The pages after setup open from one another; nothing opens before setup is done.</summary>

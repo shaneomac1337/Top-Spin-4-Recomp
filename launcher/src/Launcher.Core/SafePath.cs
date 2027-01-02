@@ -9,7 +9,8 @@ public static class SafePath
     /// </summary>
     public static string? Inside(string root, string relative)
     {
-        var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + Path.DirectorySeparatorChar;
+        // A drive root keeps its separator when trimmed.
+        var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var target = Path.GetFullPath(Path.Combine(folder, relative.Replace('\\', '/')));
         return target.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && target.Length > folder.Length ? target : null;
     }

@@ -1,0 +1,2333 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Top Spin 4 Recomp",
+  "repo": "shaneomac1337/Top-Spin-4-Recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Top Spin 4 disc (.iso)",
+      "help": "The Xbox 360 game, dumped from your own disc.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "54540859"
+        ]
+      }
+    },
+    {
+      "id": "update",
+      "role": "update",
+      "label": "Title Update 1",
+      "help": "The free update from your own console: TU_1A5822P_000000C000000.0000000000083, with no extension.",
+      "formats": [
+        {
+          "type": "file"
+        }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": [
+      "topspin4-launcher.exe"
+    ],
+    "args": [
+      "--setup",
+      "--iso={input:game}",
+      "--title-update={input:update}"
+    ],
+    "label": "Copying your game and preparing its graphics",
+    "done": [
+      "{install}/gamedata/.topspin4-prepared",
+      "{install}/updatedata/.topspin4-prepared"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": [
+      "topspin4-launcher.exe"
+    ],
+    "args": [
+      "--play"
+    ],
+    "opens": "game"
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{install}/userdata/topspin4.settings.toml"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "graphics_preset",
+      "label": "Graphics Preset",
+      "help": "Default suits most PCs and the Steam Deck. Enhanced has smoother edges, Original looks like the Xbox 360.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "ts4_resolution_scale": "\"1\"",
+            "ts4_msaa": "\"original\"",
+            "ts4_anisotropic_filtering": "\"original\"",
+            "ts4_sharpening": "\"off\""
+          }
+        },
+        {
+          "label": "Default",
+          "set": {
+            "ts4_resolution_scale": "\"auto\"",
+            "ts4_msaa": "\"original\"",
+            "ts4_anisotropic_filtering": "\"16\"",
+            "ts4_sharpening": "\"off\""
+          }
+        },
+        {
+          "label": "Enhanced",
+          "set": {
+            "ts4_resolution_scale": "\"auto\"",
+            "ts4_msaa": "\"4\"",
+            "ts4_anisotropic_filtering": "\"16\"",
+            "ts4_sharpening": "\"off\""
+          }
+        },
+        {
+          "label": "Custom",
+          "set": {}
+        }
+      ],
+      "defaults": {
+        "ts4_resolution_scale": "\"auto\"",
+        "ts4_msaa": "\"original\"",
+        "ts4_anisotropic_filtering": "\"16\"",
+        "ts4_sharpening": "\"off\""
+      }
+    },
+    {
+      "id": "ts4_resolution_scale",
+      "label": "Resolution Scale",
+      "help": "How sharp the picture is. Auto fits your screen; 3x needs a strong graphics card.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "1x",
+          "set": {
+            "ts4_resolution_scale": "\"1\""
+          }
+        },
+        {
+          "label": "Auto",
+          "set": {
+            "ts4_resolution_scale": "\"auto\""
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "ts4_resolution_scale": "\"2\""
+          }
+        },
+        {
+          "label": "3x",
+          "set": {
+            "ts4_resolution_scale": "\"3\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_resolution_scale": "\"auto\""
+      }
+    },
+    {
+      "id": "ts4_aspect_ratio",
+      "label": "Aspect Ratio",
+      "help": "Auto fills a 16:10 screen, like the Steam Deck's, with more of the court. 16:9 keeps black bars.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Auto",
+          "set": {
+            "ts4_aspect_ratio": "\"auto\""
+          }
+        },
+        {
+          "label": "16:9",
+          "set": {
+            "ts4_aspect_ratio": "\"16:9\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_aspect_ratio": "\"auto\""
+      }
+    },
+    {
+      "id": "ts4_cutaways_60",
+      "label": "60 fps Cutscenes",
+      "help": "Match intros, close-ups and replays at 60 fps instead of the Xbox 360's 30.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ts4_cutaways_60": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ts4_cutaways_60": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_cutaways_60": "false"
+      }
+    },
+    {
+      "id": "ts4_msaa",
+      "label": "MSAA",
+      "help": "Smooths the edges of players and court lines. Higher needs a stronger graphics card.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "ts4_msaa": "\"original\""
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "ts4_msaa": "\"4\""
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "ts4_msaa": "\"8\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_msaa": "\"original\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_anisotropic_filtering",
+      "label": "Anisotropic Filtering",
+      "help": "Keeps the court lines and banners sharp at an angle.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "ts4_anisotropic_filtering": "\"original\""
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "ts4_anisotropic_filtering": "\"4\""
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "ts4_anisotropic_filtering": "\"8\""
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "ts4_anisotropic_filtering": "\"16\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_anisotropic_filtering": "\"16\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_sharpening",
+      "label": "Sharpening",
+      "help": "Sharpens the final picture.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ts4_sharpening": "\"off\""
+          }
+        },
+        {
+          "label": "Low",
+          "set": {
+            "ts4_sharpening": "\"low\""
+          }
+        },
+        {
+          "label": "Medium",
+          "set": {
+            "ts4_sharpening": "\"medium\""
+          }
+        },
+        {
+          "label": "High",
+          "set": {
+            "ts4_sharpening": "\"high\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_sharpening": "\"off\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_fix_glitches",
+      "label": "Fix Original Glitches",
+      "help": "Removes glitches the Xbox 360 game has too, like the white flash after a loading screen.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ts4_fix_glitches": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ts4_fix_glitches": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_fix_glitches": "true"
+      },
+      "advanced": true
+    },
+    {
+      "id": "mnk_mode",
+      "label": "Keyboard and Mouse",
+      "help": "Play with the keyboard. A controller still works too.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "mnk_mode": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "mnk_mode": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "mnk_mode": "false"
+      }
+    },
+    {
+      "id": "mnk_mouse",
+      "label": "Mouse Moves Right Stick",
+      "help": "The mouse moves the right stick.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "mnk_mouse": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "mnk_mouse": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "mnk_mouse": "false"
+      },
+      "advanced": true,
+      "when": {
+        "mnk_mode": "true"
+      }
+    },
+    {
+      "id": "keys",
+      "label": "Keyboard Keys",
+      "group": "Controls",
+      "advanced": true,
+      "help": "The keys for each controller button.",
+      "when": {
+        "mnk_mode": "true"
+      },
+      "bindings": {
+        "separator": ",",
+        "max": 3,
+        "names": {
+          "Ctrl": "Control",
+          "Page Up": "PageUp",
+          "Page Down": "PageDown",
+          "Backquote": "Backtick",
+          "Equal": "Plus",
+          "BracketLeft": "LBracket",
+          "BracketRight": "RBracket",
+          "Mouse Left": "LMB",
+          "Mouse Right": "RMB",
+          "Mouse Middle": "MMB",
+          "Numpad 0": "Numpad0",
+          "Numpad 1": "Numpad1",
+          "Numpad 2": "Numpad2",
+          "Numpad 3": "Numpad3",
+          "Numpad 4": "Numpad4",
+          "Numpad 5": "Numpad5",
+          "Numpad 6": "Numpad6",
+          "Numpad 7": "Numpad7",
+          "Numpad 8": "Numpad8",
+          "Numpad 9": "Numpad9",
+          "NumpadAdd": "NumpadPlus",
+          "NumpadSubtract": "NumpadMinus",
+          "NumpadMultiply": "NumpadStar",
+          "NumpadDivide": "NumpadSlash"
+        },
+        "actions": [
+          {
+            "label": "A",
+            "key": "keybind_a"
+          },
+          {
+            "label": "B",
+            "key": "keybind_b"
+          },
+          {
+            "label": "X",
+            "key": "keybind_x"
+          },
+          {
+            "label": "Y",
+            "key": "keybind_y"
+          },
+          {
+            "label": "Left Trigger",
+            "key": "keybind_left_trigger"
+          },
+          {
+            "label": "Right Trigger",
+            "key": "keybind_right_trigger"
+          },
+          {
+            "label": "Left Shoulder",
+            "key": "keybind_left_shoulder"
+          },
+          {
+            "label": "Right Shoulder",
+            "key": "keybind_right_shoulder"
+          },
+          {
+            "label": "Left Stick Up",
+            "key": "keybind_lstick_up"
+          },
+          {
+            "label": "Left Stick Down",
+            "key": "keybind_lstick_down"
+          },
+          {
+            "label": "Left Stick Left",
+            "key": "keybind_lstick_left"
+          },
+          {
+            "label": "Left Stick Right",
+            "key": "keybind_lstick_right"
+          },
+          {
+            "label": "Left Stick Press",
+            "key": "keybind_lstick_press"
+          },
+          {
+            "label": "Right Stick Up",
+            "key": "keybind_rstick_up"
+          },
+          {
+            "label": "Right Stick Down",
+            "key": "keybind_rstick_down"
+          },
+          {
+            "label": "Right Stick Left",
+            "key": "keybind_rstick_left"
+          },
+          {
+            "label": "Right Stick Right",
+            "key": "keybind_rstick_right"
+          },
+          {
+            "label": "Right Stick Press",
+            "key": "keybind_rstick_press"
+          },
+          {
+            "label": "D-Pad Up",
+            "key": "keybind_dpad_up"
+          },
+          {
+            "label": "D-Pad Down",
+            "key": "keybind_dpad_down"
+          },
+          {
+            "label": "D-Pad Left",
+            "key": "keybind_dpad_left"
+          },
+          {
+            "label": "D-Pad Right",
+            "key": "keybind_dpad_right"
+          },
+          {
+            "label": "Back",
+            "key": "keybind_back"
+          },
+          {
+            "label": "Start",
+            "key": "keybind_start"
+          }
+        ]
+      },
+      "defaults": {
+        "keybind_a": "Semicolon,Space",
+        "keybind_b": "Quote,Backspace",
+        "keybind_x": "L",
+        "keybind_y": "P",
+        "keybind_left_trigger": "Q,I",
+        "keybind_right_trigger": "E,O",
+        "keybind_left_shoulder": "1",
+        "keybind_right_shoulder": "3",
+        "keybind_lstick_up": "W",
+        "keybind_lstick_down": "S",
+        "keybind_lstick_left": "A",
+        "keybind_lstick_right": "D",
+        "keybind_lstick_press": "F",
+        "keybind_rstick_up": "Up",
+        "keybind_rstick_down": "Down",
+        "keybind_rstick_left": "Left",
+        "keybind_rstick_right": "Right",
+        "keybind_rstick_press": "K",
+        "keybind_dpad_up": "Shift+Up",
+        "keybind_dpad_down": "Shift+Down",
+        "keybind_dpad_left": "Shift+Left",
+        "keybind_dpad_right": "Shift+Right",
+        "keybind_back": "Z,Tab",
+        "keybind_start": "X,Return"
+      }
+    },
+    {
+      "id": "ts4_pad_a",
+      "label": "A",
+      "help": "What A on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_a": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_a": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_a": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_a": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_a": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_a": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_a": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_a": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_a": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_a": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_a": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_a": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_a": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_a": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_a": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_a": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_a": "\"a\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_b",
+      "label": "B",
+      "help": "What B on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_b": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_b": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_b": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_b": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_b": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_b": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_b": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_b": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_b": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_b": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_b": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_b": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_b": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_b": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_b": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_b": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_b": "\"b\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_x",
+      "label": "X",
+      "help": "What X on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_x": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_x": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_x": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_x": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_x": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_x": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_x": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_x": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_x": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_x": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_x": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_x": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_x": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_x": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_x": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_x": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_x": "\"x\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_y",
+      "label": "Y",
+      "help": "What Y on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_y": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_y": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_y": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_y": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_y": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_y": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_y": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_y": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_y": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_y": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_y": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_y": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_y": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_y": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_y": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_y": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_y": "\"y\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_lb",
+      "label": "LB",
+      "help": "What LB on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_lb": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_lb": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_lb": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_lb": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_lb": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_lb": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_lb": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_lb": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_lb": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_lb": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_lb": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_lb": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_lb": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_lb": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_lb": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_lb": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_lb": "\"lb\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_rb",
+      "label": "RB",
+      "help": "What RB on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_rb": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_rb": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_rb": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_rb": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_rb": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_rb": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_rb": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_rb": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_rb": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_rb": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_rb": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_rb": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_rb": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_rb": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_rb": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_rb": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_rb": "\"rb\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_lt",
+      "label": "LT",
+      "help": "What LT on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_lt": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_lt": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_lt": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_lt": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_lt": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_lt": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_lt": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_lt": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_lt": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_lt": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_lt": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_lt": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_lt": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_lt": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_lt": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_lt": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_lt": "\"lt\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_rt",
+      "label": "RT",
+      "help": "What RT on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_rt": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_rt": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_rt": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_rt": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_rt": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_rt": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_rt": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_rt": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_rt": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_rt": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_rt": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_rt": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_rt": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_rt": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_rt": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_rt": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_rt": "\"rt\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_ls",
+      "label": "LS Click",
+      "help": "What LS Click on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_ls": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_ls": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_ls": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_ls": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_ls": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_ls": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_ls": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_ls": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_ls": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_ls": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_ls": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_ls": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_ls": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_ls": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_ls": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_ls": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_ls": "\"ls\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_rs",
+      "label": "RS Click",
+      "help": "What RS Click on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_rs": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_rs": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_rs": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_rs": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_rs": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_rs": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_rs": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_rs": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_rs": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_rs": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_rs": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_rs": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_rs": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_rs": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_rs": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_rs": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_rs": "\"rs\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_back",
+      "label": "Back",
+      "help": "What Back on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_back": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_back": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_back": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_back": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_back": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_back": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_back": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_back": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_back": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_back": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_back": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_back": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_back": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_back": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_back": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_back": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_back": "\"back\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_start",
+      "label": "Start",
+      "help": "What Start on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_start": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_start": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_start": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_start": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_start": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_start": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_start": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_start": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_start": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_start": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_start": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_start": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_start": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_start": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_start": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_start": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_start": "\"start\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_up",
+      "label": "D-Pad Up",
+      "help": "What D-Pad Up on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_up": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_up": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_up": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_up": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_up": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_up": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_up": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_up": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_up": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_up": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_up": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_up": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_up": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_up": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_up": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_up": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_up": "\"up\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_down",
+      "label": "D-Pad Down",
+      "help": "What D-Pad Down on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_down": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_down": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_down": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_down": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_down": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_down": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_down": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_down": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_down": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_down": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_down": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_down": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_down": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_down": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_down": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_down": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_down": "\"down\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_left",
+      "label": "D-Pad Left",
+      "help": "What D-Pad Left on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_left": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_left": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_left": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_left": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_left": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_left": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_left": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_left": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_left": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_left": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_left": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_left": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_left": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_left": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_left": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_left": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_left": "\"left\""
+      },
+      "advanced": true
+    },
+    {
+      "id": "ts4_pad_right",
+      "label": "D-Pad Right",
+      "help": "What D-Pad Right on your controller does.",
+      "group": "Controller Buttons",
+      "choices": [
+        {
+          "label": "A",
+          "set": {
+            "ts4_pad_right": "\"a\""
+          }
+        },
+        {
+          "label": "B",
+          "set": {
+            "ts4_pad_right": "\"b\""
+          }
+        },
+        {
+          "label": "X",
+          "set": {
+            "ts4_pad_right": "\"x\""
+          }
+        },
+        {
+          "label": "Y",
+          "set": {
+            "ts4_pad_right": "\"y\""
+          }
+        },
+        {
+          "label": "LB",
+          "set": {
+            "ts4_pad_right": "\"lb\""
+          }
+        },
+        {
+          "label": "RB",
+          "set": {
+            "ts4_pad_right": "\"rb\""
+          }
+        },
+        {
+          "label": "LT",
+          "set": {
+            "ts4_pad_right": "\"lt\""
+          }
+        },
+        {
+          "label": "RT",
+          "set": {
+            "ts4_pad_right": "\"rt\""
+          }
+        },
+        {
+          "label": "LS Click",
+          "set": {
+            "ts4_pad_right": "\"ls\""
+          }
+        },
+        {
+          "label": "RS Click",
+          "set": {
+            "ts4_pad_right": "\"rs\""
+          }
+        },
+        {
+          "label": "Back",
+          "set": {
+            "ts4_pad_right": "\"back\""
+          }
+        },
+        {
+          "label": "Start",
+          "set": {
+            "ts4_pad_right": "\"start\""
+          }
+        },
+        {
+          "label": "D-Pad Up",
+          "set": {
+            "ts4_pad_right": "\"up\""
+          }
+        },
+        {
+          "label": "D-Pad Down",
+          "set": {
+            "ts4_pad_right": "\"down\""
+          }
+        },
+        {
+          "label": "D-Pad Left",
+          "set": {
+            "ts4_pad_right": "\"left\""
+          }
+        },
+        {
+          "label": "D-Pad Right",
+          "set": {
+            "ts4_pad_right": "\"right\""
+          }
+        }
+      ],
+      "defaults": {
+        "ts4_pad_right": "\"right\""
+      },
+      "advanced": true
+    }
+  ],
+  "saves": [
+    "{install}/userdata/54540859",
+    "{install}/userdata/achievements",
+    "{install}/userdata/topspin4.settings.toml"
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{install}/gamedata"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{install}/logs"
+      }
+    ],
+    "files": [
+      {
+        "path": "{install}"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "logs",
+      "label": "Open Logs Folder",
+      "open": "logs"
+    },
+    {
+      "id": "repair",
+      "label": "Prepared Graphics",
+      "clear": "files/cache",
+      "help": "Clear these if the picture is wrong or the game stutters. The next start takes a few minutes longer."
+    },
+    {
+      "id": "files",
+      "label": "Open Game Folder",
+      "open": "files",
+      "help": "To change your gamertag, start topspin4-launcher.exe here. It is under Settings, Profile."
+    }
+  ],
+  "exit_codes": {
+    "10": "The game could not be started. Press Play again, or set it up again from its page.",
+    "20": "The game files are missing or incomplete. Set the game up again from its page.",
+    "21": "The game is already running. Close it first, then press Play.",
+    "22": "Your graphics card or its driver stopped working during the game. Update the driver, then play again.",
+    "23": "The game could not start its graphics. It needs a graphics card with Vulkan 1.3 and an up-to-date driver.",
+    "24": "The game's shaders could not be prepared. Free some disk space, then press Play again."
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "vulkan": "1.3"
+      }
+    },
+    "minimum": {
+      "os": "Windows 10 or 11, 64-bit",
+      "gpu": "A graphics card with Vulkan 1.3 and an up-to-date driver",
+      "storage": "8 GB"
+    },
+    "notes": "A controller is recommended; the keyboard works too."
+  }
+}

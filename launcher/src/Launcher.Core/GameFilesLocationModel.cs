@@ -7,9 +7,11 @@ namespace TopSpin4.Launcher.Core;
 /// (<see cref="GameFilesMove"/>). Either way the new place goes into the location file, which the
 /// game reads. The setup page and the home screen both draw this one model.
 /// </summary>
-public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLocation store)
+/// <param name="setupRuns">Setup runs, its shader and pipeline steps included: they write beside the files, which a move takes away.</param>
+public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLocation store, Func<bool>? setupRuns = null)
 {
     private const double Gigabyte = 1 << 30;
+    private CancellationTokenSource? _stop;
 
     /// <summary>The folder that holds the game files.</summary>
     public string Folder => preparation.CacheRoot;
@@ -22,7 +24,7 @@ public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLoc
     /// all there (a move) or none of them (a choice). With only one of the two folders prepared the
     /// place stays until setup has written the other.
     /// </summary>
-    public bool CanChange => !preparation.Busy && !Moving
+    public bool CanChange => !preparation.Busy && !Moving && setupRuns?.Invoke() != true
         && (FilesPrepared || (preparation.NeedsDisc && preparation.NeedsTitleUpdate));
 
     public bool Moving { get; private set; }
@@ -44,7 +46,10 @@ public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLoc
     {
         get
         {
-            var free = $"{preparation.FreeBytes / Gigabyte:0.#} GB free on {Path.GetPathRoot(Folder)}";
+            var bytes = preparation.FreeBytes;
+            var place = Path.GetPathRoot(Folder);
+            // A network folder doesn't say (DriveDiskSpace).
+            var free = bytes == long.MaxValue ? $"On {place}" : $"{bytes / Gigabyte:0.#} GB free on {place}";
             return FilesPrepared ? free : $"{free}; setup needs about {preparation.NeededBytes / Gigabyte:0.#} GB";
         }
     }
@@ -53,7 +58,7 @@ public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLoc
     /// "Set up the game" is on offer: the flow can start and the drive has the room. Setup that is
     /// started anyway still stops with a disk-full message before writing (<see cref="SetupError.DiskFull"/>).
     /// </summary>
-    public bool AllowsSetup(SetupFlow flow) => flow.CanPrepare && EnoughSpace;
+    public bool AllowsSetup(SetupFlow flow) => flow.CanPrepare && !Moving && EnoughSpace;
 
     /// <summary>A warning, shown before setup starts, when the drive cannot hold the game files; else null.</summary>
     public string? Warning => EnoughSpace ? null
@@ -86,6 +91,8 @@ public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLoc
             Choose(folder);
             return;
         }
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        _stop = stop;
         Moving = true;
         Message = null;
         Progress = null;
@@ -97,7 +104,7 @@ public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLoc
         });
         try
         {
-            var removed = await Task.Run(() => preparation.Move(folder, store.Record, progress, cancel), CancellationToken.None);
+            var removed = await Task.Run(() => preparation.Move(folder, store.Record, progress, stop.Token), CancellationToken.None);
             if (!removed) Message = "The game files are in their new place, but part of the old copy could not be removed. You can delete it yourself.";
         }
         catch (SetupException problem)
@@ -112,10 +119,14 @@ public sealed class GameFilesLocationModel(Preparation preparation, GameFilesLoc
         {
             Message = "The game files could not be moved, and stay where they were: " + problem.Message;
         }
+        _stop = null;
         Moving = false;
         Progress = null;
         Changed?.Invoke();
     }
+
+    /// <summary>Stops the move that is running. Here, because the page that shows it need not be the one that started it.</summary>
+    public void Stop() => _stop?.Cancel();
 
     /// <summary>One line for the progress bar, e.g. "Moving the game files  42%, 3 min left".</summary>
     public static string Describe(SetupProgress progress)

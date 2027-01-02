@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TopSpin4.Launcher.PlayWindow"
+        Title="Top Spin 4 Recomp"
+        Width="760" Height="360" CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BaseBrush}">
+  <!-- What the play option shows while it prepares something. The picture is the player's own (the art folder); the text sits on the
+       dark side of it, as on Home. Everything keeps its place from the first frame, so nothing jumps while it works. -->
+  <Panel>
+    <Image x:Name="BackgroundImage" Stretch="UniformToFill" IsVisible="False" />
+    <Border x:Name="SideScrim" />
+    <StackPanel Spacing="14" Width="520" Margin="44,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+      <TextBlock x:Name="TitleText" Classes="display" FontSize="40" Foreground="{StaticResource AccentTextBrush}" Text="GETTING THE GAME READY" />
+      <ProgressBar x:Name="Bar" Minimum="0" Maximum="1" Height="14" Foreground="{StaticResource AccentBrush}"
+                   AutomationProperties.Name="Progress" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="StepText" Classes="body" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                   AutomationProperties.LiveSetting="Polite" />
+        <TextBlock x:Name="PercentText" Grid.Column="1" Classes="body" FontWeight="Bold" Margin="14,0,0,0" />
+      </Grid>
+      <TextBlock Classes="small" Foreground="{StaticResource TextBrush}"
+                 Text="The game starts by itself when this is done. It is needed after an update, a new graphics driver, or when the last session met new shaders." />
+      <Button x:Name="StopButton" Classes="secondary" Content="Stop" HorizontalAlignment="Left" />
+    </StackPanel>
+  </Panel>
+</Window>
