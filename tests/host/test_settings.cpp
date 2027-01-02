@@ -603,6 +603,28 @@ TEST_CASE("The export carries the Graphics Presets with each covered setting's v
   CHECK(PresetHelp().find("Enhanced: Resolution scale Auto, MSAA 4x") != std::string::npos);
 }
 
+// recomplauncher.json is made from this file (scripts/recomplauncher_json.py), so a setting that changed here
+// without it would show wrong choices in RecompLauncher. applies_when is left out: it comes from the cvars, and
+// this test does not link the SDK's.
+TEST_CASE("The committed settings export is the game's") {
+  std::ifstream file(TOPSPIN4_SETTINGS_SCHEMA, std::ios::binary);
+  const std::string committed{std::istreambuf_iterator<char>(file), {}};
+  REQUIRE_FALSE(committed.empty());
+  const std::string current = SchemaJson();
+  INFO("save the output of topspin4.exe --print-settings-schema as data/settings-schema.json, then run "
+       "python scripts/recomplauncher_json.py");
+  const auto without_applies = [](std::string text) {
+    const std::string_view name = "\"applies_when\": \"";
+    for (size_t at = text.find(name); at != std::string::npos; at = text.find(name, at + name.size())) {
+      const size_t value = at + name.size();
+      text.erase(value, text.find('"', value) - value);
+    }
+    std::erase(text, '\r');
+    return text;
+  };
+  CHECK(without_applies(committed) == without_applies(current));
+}
+
 TEST_CASE("The export says which settings are bindings, for which device and for which action") {
   const std::string text = SchemaJson();
   std::string_view in = text;

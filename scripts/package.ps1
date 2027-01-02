@@ -4,7 +4,7 @@
 #
 # Needs a finished build (scripts/build.ps1 -Action Build: the game, the Launcher beside it,
 # data/pipeline-keys.txt copied) and the XenosRecomp build (scripts/build-xenosrecomp.ps1).
-# The folder holds the game exe and its DLLs, the Visual C++ runtime, the Launcher, the pipeline key list, HELP.md (what Help opens),
+# The folder holds the game exe and its DLLs, recomplauncher.json (how RecompLauncher sets the game up), the Visual C++ runtime, the Launcher, the pipeline key list, HELP.md (what Help opens),
 # and xenosrecomp\ (the shader converter both programs look for inside the game folder). It
 # holds no game data (ADR-0006): the player's disc and Title Update 1 are read at setup, and a
 # check below refuses to package anything that looks like game data or a player's files.
@@ -37,6 +37,9 @@ if ($IsLinux) {
         Sort-Object { [version]$_.Parent.Parent.Name } | Select-Object -Last 1
     if (!$runtimeFolder) { throw "No Visual C++ redistributable under $installation/VC/Redist/MSVC" }
 }
+# RecompLauncher looks for it beside the exe; a stale one would show settings the game doesn't have.
+& ($IsLinux ? 'python3' : 'python') "$PSScriptRoot/recomplauncher_json.py" --check
+if ($LASTEXITCODE -ne 0) { throw 'recomplauncher.json is out of date (run python scripts/recomplauncher_json.py)' }
 $licences = @{
     'TopSpin4Recomp-LICENSE.txt' = "$projectRoot/LICENSE"
     'ReXGlue-LICENSE.txt'     = "$tools/rexglue-source/LICENSE"
@@ -56,6 +59,7 @@ foreach ($source in @($converterFiles.Values) + @($licences.Values) + @($runtime
 if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
 New-Item -ItemType Directory -Force "$folder/xenosrecomp", "$folder/licences", "$folder/sounds" | Out-Null
 foreach ($file in $gameFiles) { Copy-Item -LiteralPath "$build/$file" "$folder/$file" }
+Copy-Item -LiteralPath "$projectRoot/recomplauncher.json" "$folder/recomplauncher.json"
 foreach ($entry in $converterFiles.GetEnumerator()) { Copy-Item -LiteralPath $entry.Value "$folder/xenosrecomp/$($entry.Key)" }
 foreach ($entry in $licences.GetEnumerator()) { Copy-Item -LiteralPath $entry.Value "$folder/licences/$($entry.Key)" }
 foreach ($dll in $runtimeDlls) {
@@ -64,11 +68,11 @@ foreach ($dll in $runtimeDlls) {
 }
 
 # Nothing from the disc, no player files: only the kinds of file listed above, and the project's
-# own achievement sound (data/sounds).
+# own achievement sound (data/sounds) and recomplauncher.json.
 $allowed = '\.(exe|dll|txt|md|h)$'
-$sound = [IO.Path]::GetFullPath("$folder/sounds/achievement.wav")
+$named = @('sounds/achievement.wav', 'recomplauncher.json') | ForEach-Object { [IO.Path]::GetFullPath("$folder/$_") }
 $unexpected = Get-ChildItem -LiteralPath $folder -Recurse -File |
-    Where-Object { ($_.Name -notmatch $allowed -and $_.FullName -ne $sound) -or $_.FullName -match '[\\/](gamedata|updatedata|userdata|cache|logs)[\\/]' }
+    Where-Object { ($_.Name -notmatch $allowed -and $_.FullName -notin $named) -or $_.FullName -match '[\\/](gamedata|updatedata|userdata|cache|logs)[\\/]' }
 if ($unexpected) { throw "Refusing to package: $($unexpected.FullName -join ', ')" }
 
 $zip = "$release/$name.zip"

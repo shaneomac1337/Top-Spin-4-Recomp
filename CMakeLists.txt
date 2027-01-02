@@ -250,7 +250,8 @@ if(TOPSPIN4_BUILD_TESTS AND REXSDK_DIR)
     target_link_libraries(topspin4_host_tests PRIVATE rex::runtime topspin4_native_deps)
     target_compile_definitions(topspin4_host_tests PRIVATE
         TOPSPIN4_EXPECTED_SHADER_CONVERTER_ID=0x${TOPSPIN4_EXPECTED_CONVERTER_ID}ull
-        TOPSPIN4_PIPELINE_KEYS="${TOPSPIN4_PIPELINE_KEYS}")
+        TOPSPIN4_PIPELINE_KEYS="${TOPSPIN4_PIPELINE_KEYS}"
+        TOPSPIN4_SETTINGS_SCHEMA="${CMAKE_CURRENT_SOURCE_DIR}/data/settings-schema.json")
     add_test(NAME topspin4_host_tests COMMAND topspin4_host_tests)
 endif()
 
