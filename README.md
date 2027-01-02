@@ -139,6 +139,10 @@ game says "User" otherwise), make a Desktop shortcut, and find Safe start, which
 session on the original settings when the game won't start. A controller works everywhere in
 it.
 
+When there's a new version, the Launcher shows it above Play with what changed, and installs it
+when you choose Update now. Your game files, saves and settings stay. To find out, it asks GitHub for
+the latest release when it starts; you can turn that off under Settings, Updates.
+
 ## Play it
 
 You need:
@@ -155,6 +159,10 @@ Then:
 3. Start `topspin4-launcher.exe`. If SmartScreen warns you, choose More info, then Run anyway.
 4. Pick your disc image and Title Update 1, and wait for setup to finish.
 5. Press Play.
+
+Updating from 1.0.6 or older? Extract the new zip to a new folder next to the old one and start
+the Launcher there: it offers to take over your game, saves and settings, without the disc image.
+From 1.1.0 on, the Launcher updates itself.
 
 Your saves and settings stay in that folder too. How to dump the disc and where to find
 Title Update 1 on your console is in [HELP.md](HELP.md).
@@ -226,6 +234,10 @@ out/launcher/publish/topspin4-setup.exe --disc "Top Spin 4.iso" --tu TU_1A5822P_
 # Translate the three Modules to C++, then build the game and the Launcher
 pwsh ./scripts/build.ps1 -Action Codegen
 pwsh ./scripts/build.ps1 -Action Build
+
+# After changing a setting: recomplauncher.json, from the game's own list
+out/build/win-amd64-relwithdebinfo/topspin4.exe --print-settings-schema > data/settings-schema.json
+python scripts/recomplauncher_json.py
 
 # The player zip
 pwsh ./scripts/build-xenosrecomp.ps1

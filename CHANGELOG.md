@@ -4,6 +4,17 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+
+- The Launcher updates itself. It looks for a new version when it starts, shows what changed, and installs it when you choose Update now. The download is checked against the SHA-256 GitHub lists, your game files, saves and settings stay, and if the swap fails the old version is put back. Nothing is installed without you, and the check can be turned off under Settings, Updates.
+- Setup takes over an older install: start the new version's Launcher next to the old folder, and it offers to bring your game, saves and settings along, without the disc image.
+- RecompLauncher can set the game up, start it straight, show its settings and key bindings, and back up your saves, through the new `recomplauncher.json`. The gamertag is still set in this Launcher.
+- `topspin4-launcher.exe --setup --iso=<file> --title-update=<file>` sets the game up without a window, and `--play` starts the game straight away.
+
+### Changed
+
+- With a controller, long pages scroll as you move down, so every button and all the text can be reached.
+
 ## [1.0.6] - 2027-01-01
 
 ### Fixed
