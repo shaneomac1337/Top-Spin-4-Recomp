@@ -19,6 +19,7 @@ public static class SettingsExport
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8, // not the console's code page: "Español"
             CreateNoWindow = true,
             WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(gameExe))!,
         };

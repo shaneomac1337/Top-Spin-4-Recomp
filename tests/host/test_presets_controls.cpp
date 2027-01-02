@@ -13,7 +13,9 @@ using namespace topspin4::settings;
 namespace {
 
 std::optional<Applies> Lifecycles(std::string_view key) {
-  return key == "ts4_renderer" || key.starts_with("ts4_pad_") ? Applies::kNextStart : Applies::kNow;
+  return key == "ts4_renderer" || key == kLanguageKey || key.starts_with("ts4_pad_")
+             ? Applies::kNextStart
+             : Applies::kNow;
 }
 
 ValueMap Defaults() {
@@ -56,6 +58,21 @@ const ValueMap kEnhancedValues = {{"ts4_resolution_scale", "auto"},
                                   {"ts4_msaa", "4"},
                                   {"ts4_anisotropic_filtering", "16"},
                                   {"ts4_sharpening", "off"}};
+
+TEST_CASE("The in-game Profile section has the language, for the next start, and no gamertag") {
+  ModelContext context = Context();
+  context.sections = {Section::kGraphics, Section::kControls, Section::kProfile};
+  SettingsModel model(context, {}, Originals());
+  const std::vector<Row> rows = model.Rows(Section::kProfile);
+  REQUIRE(rows.size() == 1);
+  CHECK(rows[0].key == kLanguageKey);
+  CHECK(rows[0].value_label == "English");
+  CHECK(rows[0].editable);
+  const std::vector<SettingChange> changes = model.Step(kLanguageKey, -1);
+  REQUIRE(changes.size() == 1);
+  CHECK(changes[0] == SettingChange{std::string(kLanguageKey), "italian", false, true});
+  CHECK(model.RowFor(kLanguageKey).pending);
+}
 
 SettingChange* Find(std::vector<SettingChange>& changes, std::string_view key) {
   for (SettingChange& change : changes) {

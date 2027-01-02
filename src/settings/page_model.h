@@ -109,12 +109,14 @@ class SettingsModel {
   const std::vector<Section>& sections() const { return context_.sections; }
 
   // The rows of one section, in page order. Graphics opens with the Preset row; Controls hides the
-  // key bindings unless keyboard and mouse is on, and ends with the reset row.
+  // key bindings unless keyboard and mouse is on, and ends with the reset row. Profile leaves out
+  // the gamertag: the page has no way to type it.
   std::vector<Row> Rows(Section section) const {
     std::vector<Row> rows;
     if (section == Section::kGraphics && Shown(section)) rows.push_back(PresetRow());
     for (const Setting* setting : settings_) {
       if (setting->section != section || !ShownOnSettingsPage(*setting)) continue;
+      if (setting->key == kGamertagKey) continue;
       if (IsKeyBinding(*setting) && shown_.at("mnk_mode") != "true") continue;
       rows.push_back(MakeRow(*setting));
     }

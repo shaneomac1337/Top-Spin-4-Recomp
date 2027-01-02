@@ -57,6 +57,8 @@ In either Settings page, press A (or Enter) on a row to change it. To remap a ke
 
 Your **gamertag**, the name the game shows for your profile, is on the Launcher's **Profile** tab: type it and press Enter. It can have up to 15 letters, digits and spaces, starts with a letter, and shows from the next start. Your saves stay where they are.
 
+The game's **language** is on the same tab, in the Launcher and in the game: English, German, French, Spanish or Italian. It changes from the next start. The Launcher itself is in English.
+
 ## Achievements
 
 The Launcher's **Achievements** page lists every achievement on your disc. The ones you have earned come first, newest first, with the date you earned them; locked ones are greyed out with a padlock and say how to earn them. When you earn one in the game, an "Achievement unlocked" notice slides in at the bottom of the screen. Your unlocks are saved in the game folder (`userdata\achievements`).

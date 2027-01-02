@@ -246,7 +246,7 @@ SettingsModel BuildModel() {
   context.renderer = std::string(topspin4::native::IsEnabled() ? kRendererNative : kRendererClassic);
   context.pinned = g.session.pinned;
   context.safe_start = g.session.safe_start;
-  context.sections = {Section::kGraphics, Section::kControls};
+  context.sections = {Section::kGraphics, Section::kControls, Section::kProfile};
   ValueMap in_effect;
   for (const Setting& setting : PlayerSettings()) {
     in_effect[std::string(setting.key)] = rex::cvar::GetFlagByName(setting.key);

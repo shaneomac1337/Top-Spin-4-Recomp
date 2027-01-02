@@ -4,6 +4,14 @@ All notable changes to this project are recorded here, in the [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+
+- A Language setting: English, German, French, Spanish and Italian, the languages on the disc. It is under Settings, Profile, in the Launcher and in the game, and in RecompLauncher, and takes effect at the next start. The Launcher and the in-game settings page themselves stay in English (issue #12).
+
+### Fixed
+
+- In German, French, Spanish and Italian, Xbox LIVE in the main menu still offered a sign-in that cannot work. It now says that online features are not available yet, as in English.
+
 ## [1.1.0] - 2027-01-02
 
 ### Added

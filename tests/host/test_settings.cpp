@@ -67,6 +67,25 @@ TEST_CASE("A gamertag is 1 to 15 ASCII letters, digits and spaces, starting with
   }
 }
 
+TEST_CASE("The language setting offers the disc's languages, each named in itself") {
+  const Setting* language = FindSetting(kLanguageKey);
+  REQUIRE(language != nullptr);
+  CHECK(language->default_value == "english");
+  REQUIRE(language->choices.size() == std::size(kLanguages));
+  for (size_t i = 0; i < std::size(kLanguages); ++i) {
+    CHECK(language->choices[i] == kLanguages[i].value);
+    CHECK(ChoiceLabel(*language, language->choices[i]) == kLanguages[i].label);
+  }
+  // The Xbox 360's numbers (XLanguage in the SDK's xcontent.h).
+  CHECK(FindLanguage("english")->id == 1);
+  CHECK(FindLanguage("german")->id == 3);
+  CHECK(FindLanguage("french")->id == 4);
+  CHECK(FindLanguage("spanish")->id == 5);
+  CHECK(FindLanguage("italian")->id == 6);
+  CHECK(FindLanguage("japanese") == nullptr);
+  CHECK_FALSE(language->Allows("japanese"));
+}
+
 TEST_CASE("Saving a setting replaces its line and keeps every other line") {
   CHECK(SetTomlKey("# mine\nts4_renderer = \"classic\"\nother = 1\n", "ts4_renderer",
                    "\"native\"") == "# mine\nts4_renderer = \"native\"\nother = 1\n");
@@ -649,7 +668,7 @@ TEST_CASE("The export says which settings are bindings, for which device and for
   }
   CHECK(pads == 16);
   CHECK(keys == 24);
-  CHECK(others == 11);
+  CHECK(others == 12);
   for (const Json& row : root.at("settings").items) {
     if (row.at("key").text == "ts4_pad_ls") CHECK(row.at("binding").at("action").text == "LS click");
     if (row.at("key").text == "keybind_lstick_up") {

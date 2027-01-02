@@ -75,6 +75,12 @@ TS4_PAD_BINDING(down);
 TS4_PAD_BINDING(left);
 TS4_PAD_BINDING(right);
 
+// The game's language (registry.h, kLanguages): handed to the SDK as user_language before the
+// game's executable loads (topspin4_app.h, ApplyLanguage).
+REXCVAR_DEFINE_STRING(ts4_language, "english", "TopSpin4",
+                      "Language: english, german, french, spanish or italian")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+
 // The profile's gamertag (registry.h, IsGamertag): set on the profile before the game starts
 // (topspin4_app.h, OnPreLaunchModule). Display only; the saves' folder does not follow it.
 REXCVAR_DEFINE_STRING(ts4_gamertag, "User", "TopSpin4",
